@@ -74,3 +74,13 @@ network.addListener(online -> { state.online = online; render(); });   // лям
   HttpRequest req = HttpRequest.newBuilder(URI.create(base + "version.json"))
       .header("Cache-Control", "no-cache").build();
   ```
+
+## Итерация 6 — запрос к внешнему API
+```java
+HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(7)).build();
+HttpRequest req = HttpRequest.newBuilder(URI.create(API + barcode + ".json"))
+    .timeout(Duration.ofSeconds(7)).build();                       // как наш AbortController
+String json = http.send(req, HttpResponse.BodyHandlers.ofString()).body();
+Product p = new ObjectMapper().readValue(json, ProductResponse.class).product(); // JSON -> объект (Jackson)
+```
+В JS `r.json()` сразу даёт объект, а в Java обычно описывают класс (`record Product(String product_name, ...)`).

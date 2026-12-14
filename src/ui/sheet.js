@@ -2,6 +2,7 @@
 import { $ } from '../core/utils.js';
 
 export function openSheet(html) {
+  delete $('sheet').dataset.for;
   $('sheet').innerHTML = html;
   $('sbg').style.display = 'block';
   requestAnimationFrame(() => $('sheet').classList.add('open'));
