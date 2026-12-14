@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#7B9268">
+<title>Snack Stock</title>
+<meta name="claude:search" content="A phone-first stockroom tracker for a snack and drink vending machine. Add items with a small photo, log deliveries that arrived and stock taken to the machine, see what is running low, and send a shopping list to WhatsApp. Looks like a vending machine panel in olive green with sage and lemon buttons. Also called an inventory app, stock counter or warehouse log.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quick, plain, thumb-first; a tool used standing in a stockroom.
+   IDEA: the vending machine's own panel: slot rows with big counters, a coin-yellow button.
+   PICTURE: the stock list itself, each row a slot with photo, name and a large count.
+   COLOUR and TYPE: olive panel #7B9268, sage #9CB687, lemon #F2F098 plus keys, cream #FBF9CA ground, red only for low stock; Archivo 800/400.
+   LAYOUT: one column, sticky panel header, list, fixed bottom tab bar; sheets slide up for edits. */
+:root{color-scheme:light dark;--bg:light-dark(#FBF9CA,#1a2016);--card:light-dark(#fffef2,#262e20);--ink:light-dark(#1e2a16,#FBF9CA);--mut:light-dark(#5a6650,#9CB687);--line:light-dark(#e2e2b8,#3a4630);--blue:#7B9268;--blue2:light-dark(#5f7a4b,#9CB687);--yel:#F2F098;--soft:light-dark(#f1f2d6,#141a11);--red:light-dark(#b8321f,#ff8a73);--redbg:light-dark(#fbe3d6,#3a1c14);--green:light-dark(#4f6b3a,#b9d6a2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--blue2);outline-offset:2px}
+.top{background:var(--blue);color:#1e2a16;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;position:sticky;top:0;z-index:5}
+.top h1{margin:0;font-size:32px;line-height:1.05;font-weight:800;letter-spacing:-.5px}
+.sum{display:flex;gap:14px;margin-top:6px;font-size:15px;opacity:.95;flex-wrap:wrap}
+.sum b{font-weight:800}.sum .low b{background:var(--yel);padding:0 6px;border-radius:6px}
+.wrap{max-width:720px;margin:0 auto;padding:12px}
+.bar{display:flex;gap:8px;margin:2px 0 10px;flex-wrap:wrap}
+.search{flex:1 1 180px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 12px;font-size:16px}
+.chips{display:flex;gap:6px;overflow-x:auto;flex:1 1 100%}
+.chip{height:36px;padding:0 14px;border-radius:18px;background:var(--card);border:1px solid var(--line);white-space:nowrap;font-size:14px;font-weight:600}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.list{display:block}
+.row{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);border-radius:14px;padding:8px 8px 8px 8px;border:1px solid var(--line)}
+.row.low{border-color:var(--red);background:linear-gradient(90deg,var(--redbg),var(--card) 60%)}
+.pic{width:52px;height:52px;border-radius:12px;background:radial-gradient(circle at 50% 30%,light-dark(#fffef0,#46533a),light-dark(#e9eccb,#2a3323));display:grid;place-items:center;font-size:28px;overflow:hidden}
+.pic img{width:100%;height:100%;object-fit:cover}.pic.cut img{object-fit:contain}
+.ptog{display:flex;gap:6px;margin-top:6px}.ptog button{flex:1;height:36px;border-radius:10px;border:1px solid var(--line);font-weight:600;font-size:14px}.ptog button.on{background:var(--ink);color:var(--bg)}
+.cnt{display:flex;flex-direction:column;align-items:center;margin:14px 0 6px}
+.cnt .val{font-size:64px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;transition:transform .12s}
+.cnt .val.pop{transform:scale(1.15)}
+@media(prefers-reduced-motion:reduce){.cnt .val{transition:none}}
+.cnt .lbl{font-size:14px;color:var(--mut);margin-top:4px}
+.taps{display:grid;grid-template-columns:.8fr 1fr 1fr 1fr;gap:8px;margin:10px 0 4px}
+.taps button{height:64px;border-radius:16px;font-size:22px;font-weight:800;background:var(--yel);color:#1e2a16}
+.taps button.minus{background:var(--soft);color:var(--ink)}
+.taps button:active{transform:scale(.95)}
+.reset{display:block;margin:2px auto 0;font-size:14px;color:var(--mut);text-decoration:underline;height:36px}
+.photo .slot.pic{width:120px;height:120px;border-radius:20px;flex:none;cursor:pointer;position:relative;font-size:15px;font-weight:600;color:var(--mut);text-align:center;line-height:1.2}
+.photo .slot.pic.none{border:2px dashed var(--line);background:var(--soft)}
+.slot .cam{font-size:34px;display:block;margin-bottom:4px}
+.pstat{font-size:13px;color:var(--mut);margin-top:6px;min-height:1em}
+.nm{font-weight:600;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:6px 0;text-align:left;width:100%}
+.sub{font-size:13px;color:var(--mut);display:block;font-weight:400;margin-top:2px}
+.row.low .sub{color:var(--red);font-weight:600}
+.ctl{display:flex;align-items:center;gap:4px}
+.q{min-width:44px;text-align:center;font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.row.low .q{color:var(--red)}
+.pm{width:44px;height:44px;border-radius:12px;font-size:24px;font-weight:800;background:var(--soft)}
+.pm.add{background:var(--yel);color:#1e2a16}
+.empty{text-align:center;padding:40px 16px;color:var(--mut)}
+.empty h2{color:var(--ink);font-size:22px;margin:0 0 6px}
+.btn{height:48px;padding:0 18px;border-radius:12px;font-weight:800;background:#7B9268;color:#1e2a16;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.blue{background:var(--blue2);color:var(--bg)}
+.btn.danger{background:none;color:var(--red);border:1px solid var(--red)}
+.btn.wide{width:100%}
+.fab{position:fixed;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:6;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:7}
+.tabs button{height:60px;font-size:13px;font-weight:600;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative}
+.tabs button.on{color:var(--blue2)}
+.tabs svg{width:24px;height:24px}
+.badge{position:absolute;top:6px;left:calc(50% + 6px);background:var(--red);color:#fff;font-size:11px;border-radius:9px;padding:0 5px;min-width:18px;line-height:18px}
+h2.sec{font-size:22px;margin:8px 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.day{font-size:13px;font-weight:800;color:var(--mut);margin:14px 4px 6px}
+.ev{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;background:var(--card);border-bottom:1px solid var(--line)}
+.ev:first-of-type{border-radius:12px 12px 0 0}.ev:last-child{border-bottom:0}
+.evs{border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.d{font-weight:800;font-variant-numeric:tabular-nums;min-width:48px;white-space:nowrap}
+.d.in{color:var(--green)}.d.out{color:var(--red)}
+.tm{font-size:13px;color:var(--mut);white-space:nowrap}
+.ord{display:grid;grid-template-columns:auto 40px minmax(0,1fr) 92px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.ord:last-child{border-bottom:0}
+.ord input[type=checkbox]{width:22px;height:22px;accent-color:var(--blue2)}
+.ord .pic{width:40px;height:40px;font-size:22px;border-radius:10px}
+.num{height:44px;width:100%;border-radius:10px;border:1px solid var(--line);background:var(--bg);text-align:center;font-size:18px;font-weight:800}
+pre.msg{white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:12px;margin:10px 0;font:15px/1.5 Archivo,system-ui,sans-serif;border:1px dashed var(--line)}
+.acts{display:flex;gap:8px;flex-wrap:wrap}.acts>*{flex:1 1 140px}
+.note{font-size:14px;color:var(--mut);margin:6px 0}
+.sheet-bg{position:fixed;inset:0;background:rgba(5,8,20,.5);z-index:20;display:none}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:92vh;overflow:auto;background:var(--card);border-radius:20px 20px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));z-index:21;transform:translateY(105%);transition:transform .22s ease;max-width:720px;margin:0 auto}
+.sheet.open{transform:none}
+@media(prefers-reduced-motion:reduce){.sheet{transition:none}}
+.sheet h3{margin:0 0 12px;font-size:22px}
+label.f{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+.in{width:100%;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
+textarea.in{height:140px;padding:10px 12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-radius:12px;padding:4px;gap:4px}
+.seg button{height:44px;border-radius:9px;font-weight:800;color:var(--mut)}
+.seg button.on.in{background:var(--green);color:var(--card)}.seg button.on.out{background:var(--red);color:var(--card)}
+.seg3{grid-template-columns:repeat(3,1fr)}.seg3 button.on{background:var(--ink);color:var(--bg)}
+.big{display:flex;align-items:center;justify-content:center;gap:16px;margin:16px 0 8px}
+.big .pm{width:60px;height:60px;font-size:30px}
+.big input{width:120px;height:72px;text-align:center;font-size:44px;font-weight:800;border-radius:14px;border:2px solid var(--line);background:var(--bg)}
+.quick{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:6px}
+.quick button{height:40px;padding:0 14px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-weight:600}
+.after{text-align:center;color:var(--mut);margin:6px 0 14px}
+.photo{display:flex;gap:12px;align-items:center}
+.photo .pic{width:72px;height:72px;font-size:40px}
+.emo{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.emo button{width:44px;height:44px;font-size:24px;border-radius:10px;background:var(--bg)}
+.emo button.on{outline:2px solid var(--blue2)}
+.toast{position:fixed;left:12px;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 10px 10px 14px;display:none;align-items:center;gap:10px;z-index:30;font-weight:600}
+.toast.on{display:flex}.toast span{flex:1}
+.toast button{color:light-dark(#F2F098,#5f7a4b);font-weight:800;height:40px;padding:0 10px}
+.warn{background:var(--redbg);color:var(--red);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:10px;display:none}
+.hide{display:none!important}
+.scan{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:56px;border-radius:14px;background:var(--yel);color:#1e2a16;font-weight:800;font-size:18px;margin-bottom:10px;cursor:pointer}
+.scan svg{width:28px;height:28px}
+.grp{font-size:20px;font-weight:800;margin:16px 2px 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.gc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.gc.low{border-color:var(--red)}
+.gc .gp{width:100%;padding:0;border-radius:12px;overflow:hidden}
+.gc .gp .pic{width:100%;height:auto;aspect-ratio:1;font-size:56px;border-radius:12px}
+.gc .gn{font-weight:600;line-height:1.2;font-size:15px;min-height:2.4em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-align:left;padding:0 2px}
+.gc .gs{font-size:12px;color:var(--red);font-weight:600;padding:0 2px;min-height:1em;margin-top:-4px}
+.gc .ctl{justify-content:space-between}
+.gc.low .q{color:var(--red)}
+.bc{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;color:var(--mut)}
+.bc code{font-size:15px;color:var(--ink);font-weight:600}
+.bc .btn{height:40px;font-size:14px;padding:0 12px;margin-left:auto}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Snack Stock</h1>
+  <div class="sum"><span><b id="sItems">0</b> items</span><span><b id="sUnits">0</b> in stock</span><span class="low"><b id="sLow">0</b> running low</span></div>
+</header>
+
+<main class="wrap">
+  <div class="warn" id="warn"></div>
+
+  <section id="v-stock">
+    <label class="scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M16 8v8"/></svg>Scan barcode<input type="file" accept="image/*" capture="environment" id="scanFile" class="hide"></label>
+    <button class="reset" id="typeCode" style="margin:-4px auto 8px">No barcode or not reading? Type the digits</button>
+    <div class="bar">
+      <input class="search" id="q" type="search" placeholder="Search items" autocomplete="off">
+      <div class="chips" id="chips"></div>
+    </div>
+    <div class="list" id="list"></div>
+    <div class="empty hide" id="empty">
+      <h2>Your stockroom is empty</h2>
+      <p>Tap <b>Scan barcode</b> and photograph the barcode of a product. A new barcode creates the product; next time the same barcode opens it straight away for +1 / +5 / +10.</p>
+      <div class="acts" style="max-width:420px;margin:16px auto 0"><button class="btn" data-act="add">Add an item</button><button class="btn ghost" data-act="bulk">Add many at once</button></div>
+    </div>
+  </section>
+
+  <section id="v-order" class="hide">
+    <h2 class="sec">Shopping list</h2>
+    <p class="note">Items with 6 or fewer left are ticked. Change amounts, tick extra items, then send it.</p>
+    <div class="card" id="ordList"></div>
+    <div class="card">
+      <pre class="msg" id="ordText"></pre>
+      <div class="acts"><a class="btn" id="waBtn" href="#" target="_blank" rel="noopener">Send to WhatsApp</a><button class="btn ghost" id="cpBtn">Copy text</button></div>
+      <p class="note">WhatsApp opens with the list ready; pick the chat to send it to.</p>
+    </div>
+  </section>
+
+  <section id="v-hist" class="hide">
+    <h2 class="sec">History</h2>
+    <div id="hist"></div>
+  </section>
+
+  <section id="v-more" class="hide">
+    <h2 class="sec">Items and backup</h2>
+    <div class="card">
+      <div class="acts"><button class="btn" data-act="add">Add item</button><button class="btn ghost" data-act="bulk">Add many at once</button></div>
+    </div>
+    <div class="card">
+      <h3 style="margin:0 0 6px">Backup</h3>
+      <p class="note" id="where"></p>
+      <div class="acts"><button class="btn blue" id="expBtn">Download backup</button><button class="btn ghost" id="expCp">Copy backup</button></div>
+      <label class="f" for="impFile">Restore from a backup file</label>
+      <input type="file" id="impFile" accept=".json,application/json,text/plain" class="in" style="padding-top:11px">
+      <label class="f" for="impTxt">Or paste backup text</label>
+      <textarea id="impTxt" class="in" placeholder="Paste the backup here"></textarea>
+      <button class="btn ghost wide" id="impBtn" style="margin-top:8px">Restore pasted backup</button>
+      <p class="note" id="impMsg"></p>
+    </div>
+  </section>
+</main>
+
+<button class="btn fab" id="fab" data-act="add">+ Item</button>
+
+<nav class="tabs" id="tabs">
+  <button data-v="stock" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18"/></svg>Stock</button>
+  <button data-v="order"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6h15l-2 9H8L6 3H3"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg>Order<span class="badge hide" id="badge"></span></button>
+  <button data-v="hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History</button>
+  <button data-v="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</button>
+</nav>
+
+<div class="sheet-bg" id="sbg"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+<div class="toast" id="toast"><span id="tmsg"></span><button id="tundo">Undo</button></div>
+
+<script>
+{
+const LS='snackstock.v1';
+const CATS=['Snack','Drink','Other'];
+const MIN=6;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pad=n=>String(n).padStart(2,'0');
+const monthKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)};
+
+let items={}, logs={}, db=null, mode='local', filter='All', view='stock', ord={}, undoFn=null, toastT=null;
+
+/* ---------- storage ---------- */
+function loadLocal(){try{const s=JSON.parse(localStorage.getItem(LS)||'{}');items=s.items||{};logs=s.logs||{}}catch(e){}}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({items,logs}))}catch(e){}}
+const busy={},pend={};
+async function put(path,data){ // one write at a time per doc, latest wins
+  if(!db) return;
+  if(busy[path]){pend[path]=data;return}
+  busy[path]=true;
+  try{data===null?await db.doc(path).delete():await db.doc(path).set(data)}
+  catch(e){showWarn(e&&e.code==='quota_exceeded'?'Storage is full: delete old items or history.':'Could not save to the cloud just now. It is kept on this phone and will retry on next change.')}
+  busy[path]=false;
+  if(path in pend){const d=pend[path];delete pend[path];put(path,d)}
+}
+function saveItem(it){items[it.id]=it;saveLocal();put('items/'+it.id,it)}
+function delItem(id){delete items[id];saveLocal();put('items/'+id,null)}
+function saveLog(mk){saveLocal();put('log/'+mk,{entries:logs[mk]||[]})}
+function showWarn(t){const w=$('warn');w.textContent=t;w.style.display=t?'block':'none'}
+
+/* ---------- stock changes ---------- */
+function change(id,delta,why){
+  const it=items[id]; if(!it||!delta) return;
+  const before=it.qty, after=Math.max(0,before+delta), d=after-before; if(!d) return;
+  saveItem({...it,qty:after,upd:Date.now()});
+  const e={id:uid(),t:Date.now(),item:id,name:it.name,d,after,k:why||(d>0?'in':'out')};
+  const mk=monthKey(e.t);(logs[mk]=logs[mk]||[]).push(e);saveLog(mk);
+  render();
+  toast(`${d>0?'+':'−'}${Math.abs(d)} ${it.name} · now ${after}`,()=>{
+    const cur=items[id]; if(cur) saveItem({...cur,qty:Math.max(0,cur.qty-d)});
+    logs[mk]=(logs[mk]||[]).filter(x=>x.id!==e.id);saveLog(mk);render();
+  });
+}
+function toast(msg,undo){$('tmsg').textContent=msg;undoFn=undo;$('tundo').style.display=undo?'':'none';$('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),5000)}
+$('tundo').onclick=()=>{if(undoFn)undoFn();undoFn=null;$('toast').classList.remove('on')};
+
+/* ---------- render ---------- */
+const isLow=it=>it.qty<=MIN;
+const sorted=()=>Object.values(items).sort((a,b)=>(isLow(b)-isLow(a))||a.name.localeCompare(b.name));
+const picHtml=it=>`<div class="pic${it.cut&&it.photo?' cut':''}">${it.photo&&String(it.photo).startsWith('data:image/')?`<img src="${esc(it.photo)}" alt="">`:esc(it.icon||'📦')}</div>`;
+
+function render(){
+  const all=sorted(), low=all.filter(isLow);
+  $('sItems').textContent=all.length;$('sUnits').textContent=all.reduce((s,i)=>s+(+i.qty||0),0);$('sLow').textContent=low.length;
+  const b=$('badge');b.textContent=low.length;b.classList.toggle('hide',!low.length);
+  $('chips').innerHTML=['All','Low',...CATS].map(c=>`<button class="chip${filter===c?' on':''}" data-chip="${c}">${c}${c==='Low'&&low.length?' · '+low.length:''}</button>`).join('');
+  const q=$('q').value.trim().toLowerCase();
+  const shown=all.filter(it=>(filter==='All'||(filter==='Low'?isLow(it):it.cat===filter))&&(!q||it.name.toLowerCase().includes(q)));
+  $('empty').classList.toggle('hide',all.length>0);
+  const card=it=>`<div class="gc${isLow(it)?' low':''}">
+      <button class="gp" data-open="${esc(it.id)}" aria-label="${esc(it.name)}">${picHtml(it)}</button>
+      <button class="gn" data-open="${esc(it.id)}">${esc(it.name)}</button>
+      <div class="gs">${isLow(it)?(it.qty?'Running low':'Out of stock'):''}</div>
+      <div class="ctl"><button class="pm" data-dq="${esc(it.id)}" data-d="-1" aria-label="Take one">−</button><button class="q" data-open="${esc(it.id)}">${esc(it.qty)}</button><button class="pm add" data-dq="${esc(it.id)}" data-d="1" aria-label="Add one">+</button></div>
+    </div>`;
+  const byName=(a,b)=>a.name.localeCompare(b.name);
+  $('list').innerHTML=all.length&&!shown.length?'<p class="empty">Nothing matches.</p>':CATS.map(c=>{const g=shown.filter(it=>(CATS.includes(it.cat)?it.cat:'Other')===c).sort(byName);return g.length?`<h3 class="grp">${c==='Other'?'Other':c+'s'} · ${g.length}</h3><div class="grid">${g.map(card).join('')}</div>`:''}).join('');
+  if(view==='order') renderOrder();
+  if(view==='hist') renderHist();
+  $('where').textContent=mode==='cloud'?'Your data is saved to your Claude account, so it is the same on every device where you open this page. Download a backup now and then anyway.':'Your data is saved on this device only. Download a backup regularly so nothing is lost.';
+}
+
+function renderOrder(){
+  const all=sorted();
+  for(const it of all){ if(!ord[it.id]) ord[it.id]={on:isLow(it),n:Math.max(1,MIN*2-it.qty)} }
+  $('ordList').innerHTML=all.length?all.map(it=>`
+    <div class="ord"><input type="checkbox" data-oc="${esc(it.id)}"${ord[it.id].on?' checked':''} aria-label="Include ${esc(it.name)}">
+    ${picHtml(it)}<div><b>${esc(it.name)}</b><span class="sub">${esc(it.qty)} left</span></div>
+    <input class="num" type="number" inputmode="numeric" min="1" value="${esc(ord[it.id].n)}" data-on="${esc(it.id)}" aria-label="Amount"></div>`).join(''):'<p class="note">Add items first.</p>';
+  orderText();
+}
+function orderText(){
+  const lines=sorted().filter(it=>ord[it.id]&&ord[it.id].on).map(it=>`• ${it.name} × ${ord[it.id].n}`);
+  const d=new Date();
+  const txt=lines.length?`Shopping list ${pad(d.getDate())}.${pad(d.getMonth()+1)}:\n${lines.join('\n')}`:'Nothing ticked yet.';
+  $('ordText').textContent=txt;
+  $('waBtn').href='https://wa.me/?text='+encodeURIComponent(txt);
+  $('waBtn').style.opacity=lines.length?1:.4;
+}
+
+function renderHist(){
+  const all=Object.values(logs).flat().sort((a,b)=>b.t-a.t).slice(0,400);
+  if(!all.length){$('hist').innerHTML='<p class="empty">No changes yet. Every + and − shows up here.</p>';return}
+  const days={};for(const e of all){const d=new Date(e.t);const k=d.toDateString();(days[k]=days[k]||[]).push(e)}
+  const today=new Date().toDateString(),yest=new Date(Date.now()-864e5).toDateString();
+  $('hist').innerHTML=Object.entries(days).map(([k,es])=>`<div class="day">${k===today?'Today':k===yest?'Yesterday':new Date(k).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</div>
+    <div class="evs">${es.map(e=>{const d=new Date(e.t);return`<div class="ev"><span class="d ${e.d>0?'in':'out'}">${e.d>0?'+':'−'}${Math.abs(e.d)}</span><span>${esc(e.name)}<span class="sub">${e.k==='count'?'stock count':e.d>0?'arrived':'to machine'} · now ${esc(e.after)}</span></span><span class="tm">${pad(d.getHours())}:${pad(d.getMinutes())}</span></div>`}).join('')}</div>`).join('');
+}
+
+/* ---------- sheets ---------- */
+function openSheet(html){$('sheet').innerHTML=html;$('sbg').style.display='block';requestAnimationFrame(()=>$('sheet').classList.add('open'))}
+function closeSheet(){$('sheet').classList.remove('open');$('sbg').style.display='none'}
+$('sbg').onclick=closeSheet;
+
+function counterHtml(p,label){return `<div class="cnt"><div class="val" id="${p}Val">0</div><div class="lbl">${label}</div></div>
+   <div class="taps"><button class="minus" data-step="-1">−1</button><button data-step="1">+1</button><button data-step="5">+5</button><button data-step="10">+10</button></div>
+   <button class="reset" id="${p}Reset">Reset to 0</button>`}
+function wireCounter(p,start,onChange){let v=start;const el=$(p+'Val');
+  const set=x=>{v=Math.max(0,x);el.textContent=v;el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');setTimeout(()=>el.classList.remove('pop'),120);onChange&&onChange(v)};
+  el.textContent=v;$('sheet').querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{set(v+(+b.dataset.step));try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}});
+  $(p+'Reset').onclick=()=>set(0);return()=>v}
+let lastDir='in';
+function moveSheet(id){
+  const it=items[id];if(!it)return;let dir=lastDir;
+  openSheet(`<div class="photo">${picHtml(it)}<div><h3 style="margin:0">${esc(it.name)}</h3><span class="sub">In stock: <b>${esc(it.qty)}</b></span></div></div>
+   <div class="seg" style="margin-top:14px"><button class="out${dir==='out'?' on':''}" data-dir="out">− Took to machine</button><button class="in${dir==='in'?' on':''}" data-dir="in">+ Delivery arrived</button></div>
+   ${counterHtml('m','Tap while you count')}
+   <p class="after" id="mAfter"></p>
+   <button class="btn wide" id="mOk">Save</button>
+   <div class="acts" style="margin-top:10px"><button class="btn ghost" id="mCount">Set exact count</button><button class="btn ghost" id="mEdit">Edit item</button></div>`);
+  const n=wireCounter('m',0,()=>upd());
+  const upd=()=>{const a=dir==='in'?it.qty+n():Math.max(0,it.qty-n());$('mAfter').textContent=`After: ${a}`;$('mOk').textContent=dir==='in'?`Add ${n()}`:`Take ${n()}`};
+  $('sheet').querySelectorAll('[data-dir]').forEach(b=>b.onclick=()=>{dir=lastDir=b.dataset.dir;$('sheet').querySelectorAll('[data-dir]').forEach(x=>x.classList.toggle('on',x===b));upd()});
+  upd();
+  $('mOk').onclick=()=>{if(n()){closeSheet();change(id,dir==='in'?n():-n())}};
+  $('mCount').onclick=()=>countSheet(id);
+  $('mEdit').onclick=()=>itemSheet(id);
+}
+function countSheet(id){
+  const it=items[id];
+  openSheet(`<h3>Exact count: ${esc(it.name)}</h3><p class="note">Use after you counted the shelf. The difference is logged.</p>
+    <div class="big"><input id="cN" type="number" inputmode="numeric" min="0" value="${esc(it.qty)}"></div><button class="btn wide" id="cOk">Save count</button>`);
+  $('cOk').onclick=()=>{const v=Math.max(0,parseInt($('cN').value)||0);closeSheet();change(id,v-it.qty,'count')};
+}
+
+const guess=name=>{const s=name.toLowerCase();const m=[[/cola|coke|pepsi|fanta|sprite|soda|7up|mirinda|schweppes/,'🥤','Drink'],[/water|aqua|вода/,'💧','Drink'],[/juice|сік|rich|sandora/,'🧃','Drink'],[/red ?bull|monster|burn|energy|non ?stop/,'⚡','Drink'],[/coffee|latte|cappuc|кава/,'☕','Drink'],[/tea|чай/,'🍵','Drink'],[/beer|пиво/,'🍺','Drink'],[/chips|lay|pringles|crisp|чипс/,'🥔','Snack'],[/snickers|mars|twix|kit ?kat|bounty|milka|choc|nuts|шокол|roshen/,'🍫','Snack'],[/cookie|biscuit|oreo|печ/,'🍪','Snack'],[/peanut|nut|горіх|арах/,'🥜','Snack'],[/gum|orbit|candy|skittles|m&m|haribo|цук/,'🍬','Snack'],[/popcorn|попкорн/,'🍿','Snack'],[/pretzel|cracker|крекер|сухар/,'🥨','Snack'],[/croissant|7 ?days|круас/,'🥐','Snack'],[/sandwich|бутер/,'🥪','Snack']];for(const [r,e,c] of m)if(r.test(s))return{icon:e,cat:c};return{icon:'📦',cat:'Snack'}};
+
+function itemSheet(id,opt={}){
+  const it=id?{...items[id]}:{id:uid(),name:'',cat:'Snack',qty:0,icon:'',photo:'',barcode:opt.barcode||'',created:Date.now()};
+  const unlinked=Object.values(items).filter(x=>!x.barcode).sort((a,b)=>a.name.localeCompare(b.name));
+  
+  openSheet(`<h3>${id?'Edit item':opt.barcode?'New product':'New item'}</h3>
+    ${!id&&opt.barcode&&unlinked.length?`<div class="card" style="padding:10px 12px"><label class="f" for="iLink" style="margin-top:0">Already in your list? Attach this barcode to it:</label><select class="in" id="iLink"><option value="">No, it is a new product</option>${unlinked.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select></div>`:''}
+    <div class="photo"><label class="slot pic" id="iPic"><input type="file" accept="image/*" id="iFile" class="hide"></label>
+    <div style="flex:1"><div class="ptog hide" id="iTog"><button data-pv="cut">Clean</button><button data-pv="orig">Original</button></div>
+    <div class="pstat" id="iStat">${it.photo?'Tap the photo to retake it.':'Tap to photograph the front of the product. The background is removed for you.'}</div></div></div>
+    <label class="f" for="iName">Name</label><input class="in" id="iName" value="${esc(it.name)}" placeholder="e.g. Snickers 50g" autocomplete="off">
+    <div class="bc">Barcode: <code id="iBc">${esc(it.barcode||'none')}</code><label class="btn ghost">${it.barcode?'Rescan':'Scan'}<input type="file" accept="image/*" capture="environment" id="iBcFile" class="hide"></label></div>
+    <div class="two hide" id="iBcType" style="margin-top:6px"><input class="in" id="iBcIn" inputmode="numeric" placeholder="Digits under the barcode"><button class="btn ghost" id="iBcSet">Set</button></div>
+    <label class="f">Type</label><div class="seg seg3" id="iCat">${CATS.map(c=>`<button data-c="${c}"${it.cat===c?' class="on"':''}>${c}</button>`).join('')}</div>
+    ${id?'<p class="note">To change the count use + / − on the list, so it shows in history.</p>':counterHtml('i','in stock now')}
+    <button class="btn wide" id="iOk" style="margin-top:14px">${id?'Save':'Add item'}</button>
+    ${id?'<button class="btn danger wide" id="iDel" style="margin-top:10px">Delete item</button>':''}`);
+  const fileIn=$('iFile');
+  const pic=()=>{const el=$('iPic');el.classList.toggle('cut',!!(it.photo&&it.cut));el.classList.toggle('none',!it.photo);
+    el.innerHTML=it.photo?`<img src="${esc(it.photo)}" alt="">`:'<span><span class="cam">📷</span>Tap to take photo</span>';el.appendChild(fileIn)};
+  pic();
+  const qty=id?null:wireCounter('i',0);
+  const setCat=c=>{it.cat=c;$('iCat').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.c===c))};
+  $('iCat').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;setCat(b.dataset.c)};
+  let vers={},job=0;const st=[];const stat=()=>{$('iStat').textContent=st.filter(Boolean).join(' ')};
+  const setV=v=>{if(!vers[v])return;it.photo=vers[v];it.cut=v==='cut';$('iTog').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.pv===v));pic()};
+  $('iTog').onclick=e=>{const b=e.target.closest('[data-pv]');if(b)setV(b.dataset.pv)};
+  fileIn.onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const my=++job;vers={};$('iTog').classList.add('hide');
+    try{vers.orig=await shrink(f);setV('orig')}catch(err){toast('Could not read that photo');return}
+    st[0]=ortReady?'Removing background…':'Removing background (first time downloads about 20 MB)…';st[1]='';
+    stat();
+    try{const c=await cutout(f);if(my!==job)return;vers.cut=c;$('iTog').classList.remove('hide');setV('cut');st[0]=''}
+    catch(err){if(my!==job)return;st[0]=err&&err.weak?'Could not find the item clearly, so the original photo is kept.':'Background removal is not available here, so the original photo is kept.'}
+    stat()};
+  $('iBcFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('iBc').textContent='reading…';
+    let code=await scanCode(f);if(!code){$('iBc').textContent=it.barcode||'none';$('iBcType').classList.remove('hide');toast('Barcode not recognised. Try again or type the digits.');return}
+    const other=Object.values(items).find(x=>x.barcode===code&&x.id!==it.id);if(other){$('iBc').textContent=it.barcode||'none';toast(`That barcode belongs to ${other.name}`);return}
+    it.barcode=code;$('iBc').textContent=code};
+  $('iBcSet').onclick=()=>{const v=$('iBcIn').value.replace(/\D/g,'');if(v.length<6)return;const other=Object.values(items).find(x=>x.barcode===v&&x.id!==it.id);if(other){toast(`That barcode belongs to ${other.name}`);return}it.barcode=v;$('iBc').textContent=v;$('iBcType').classList.add('hide')};
+  if($('iLink'))$('iLink').onchange=()=>{const v=$('iLink').value;if(!v)return;const x=items[v];if(!x)return;saveItem({...x,barcode:it.barcode});closeSheet();render();toast(`Barcode attached to ${x.name}`);moveSheet(v)};
+  $('iOk').onclick=()=>{const name=$('iName').value.trim();if(!name){$('iName').focus();$('iName').placeholder='Type a name';return}
+    it.name=name;it.icon=it.icon||guess(name).icon;if(!id)it.qty=qty();
+    saveItem(it);closeSheet();render();toast(id?'Saved':`Added ${name} · ${it.qty}`)};
+  if(id)$('iDel').onclick=()=>{ if($('iDel').dataset.sure){const old=items[id];delItem(id);closeSheet();render();toast(`Deleted ${old.name}`,()=>{saveItem(old);render()})}else{$('iDel').dataset.sure=1;$('iDel').textContent='Tap again to delete'}};
+}
+let zxP=null;
+function loadZx(){if(zxP)return zxP;zxP=new Promise((res,rej)=>{const base=new URL('zx/',location.href).href;const sc=document.createElement('script');sc.src=base+'zxing-reader.js';
+  sc.onload=()=>{try{ZXingWASM.prepareZXingModule({overrides:{locateFile:(p,pre)=>p.endsWith('.wasm')?base+'zxing_reader.wasm':pre+p},fireImmediately:true}).then(()=>res(ZXingWASM),rej)}catch(e){rej(e)}};
+  sc.onerror=rej;document.head.appendChild(sc)});zxP.catch(()=>{zxP=null});return zxP}
+async function scanCode(file){
+  try{const Z=await loadZx();const img=await loadImg(file);const W=img.naturalWidth,H=img.naturalHeight;
+    const F=['EAN13','EAN8','UPCA','UPCE','Code128','Code39','ITF','DataBar','DataBarExpanded'];
+    const passes=[
+      {m:1600},{m:1600,crop:.6},{m:2800},{m:1600,bin:'GlobalHistogram'},{m:2200,crop:.45},
+      {m:1600,f:'grayscale(1) contrast(1.8)'},{m:1200,crop:.6,f:'grayscale(1) contrast(2.2) brightness(1.1)'},
+      {m:4000,crop:.5},{m:4000,crop:.3},{m:1600,lines:1},{m:2400,crop:.6,lines:1,bin:'GlobalHistogram'},{m:4000,crop:.4,lines:1,f:'grayscale(1) contrast(1.8)'},{m:1000,denoise:true,lines:1}];
+    for(const P of passes){
+      const cw=W*(P.crop||1),ch=H*(P.crop||1),sx=(W-cw)/2,sy=(H-ch)/2,k=Math.min(1,P.m/Math.max(cw,ch));
+      const c=cv(Math.max(1,Math.round(cw*k)),Math.max(1,Math.round(ch*k))),x=c.getContext('2d');if(P.f)x.filter=P.f;x.drawImage(img,sx,sy,cw,ch,0,0,c.width,c.height);
+      const r=await Z.readBarcodes(x.getImageData(0,0,c.width,c.height),{tryHarder:true,tryRotate:true,tryInvert:true,tryDownscale:true,tryDenoise:!!P.denoise,binarizer:P.bin||'LocalAverage',minLineCount:P.lines||2,maxNumberOfSymbols:1,formats:F});
+      const hit=(r||[]).find(b=>b.isValid&&b.text);if(hit)return hit.text.trim()}
+    return '';
+  }catch(e){console.warn('scan failed',e);return ''}
+}
+function handleCode(code){const hit=Object.values(items).find(x=>x.barcode===code);if(hit)moveSheet(hit.id);else itemSheet(null,{barcode:code})}
+function typeCodeSheet(failed){
+  openSheet(`<h3>${failed?'Barcode not recognised':'Type the barcode'}</h3>
+    <p class="note">${failed?'Try another photo: fill the frame with the barcode, hold the phone straight, avoid shine. Or type the digits printed under the barcode.':'Type the digits printed under the barcode.'}</p>
+    ${failed?'<label class="btn wide" style="margin:6px 0 4px;cursor:pointer">📷 Try another photo<input type="file" accept="image/*" capture="environment" id="tcFile" class="hide"></label>':''}
+    <label class="f" for="tcIn">Digits</label><input class="in" id="tcIn" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="e.g. 5449000000996" style="font-size:22px;letter-spacing:1px">
+    <button class="btn ${failed?'ghost':''} wide" id="tcOk" style="margin-top:12px">Use this barcode</button>`);
+  if($('tcFile'))$('tcFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f){closeSheet();scanFile(f)}};
+  $('tcOk').onclick=()=>{const v=$('tcIn').value.replace(/\D/g,'');if(v.length<6){$('tcIn').focus();return}closeSheet();handleCode(v)};
+}
+async function scanFile(f){toast('Reading barcode…');const code=await scanCode(f);$('toast').classList.remove('on');if(!code){typeCodeSheet(true);return}handleCode(code)}
+$('scanFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)scanFile(f)};
+$('typeCode').onclick=()=>typeCodeSheet(false);
+let ortP=null,ortReady=false;
+function loadOrt(){if(ortP)return ortP;ortP=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='ort/ort.wasm.min.js';
+  sc.onload=()=>{try{const base=new URL('ort/',location.href).href;ort.env.wasm.wasmPaths=base;ort.env.wasm.numThreads=1;ort.env.wasm.proxy=false;
+    fetch(base+'u2netp.b64.txt').then(r=>{if(!r.ok)throw new Error('model '+r.status);return r.text()}).then(t=>{const bin=atob(t.trim()),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return ort.InferenceSession.create(u,{executionProviders:['wasm'],graphOptimizationLevel:'all'})}).then(x=>{ortReady=true;res(x)},rej)}catch(e){rej(e)}};
+  sc.onerror=rej;document.head.appendChild(sc)});ortP.catch(()=>{ortP=null});return ortP}
+const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const loadImg=file=>new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{URL.revokeObjectURL(u);res(img)};img.onerror=rej;img.src=u});
+async function cutout(file){
+  const sess=await loadOrt();const img=await loadImg(file);
+  const k=Math.min(1,900/Math.max(img.naturalWidth,img.naturalHeight)),W=Math.round(img.naturalWidth*k),H=Math.round(img.naturalHeight*k);
+  const work=cv(W,H),wx=work.getContext('2d');wx.drawImage(img,0,0,W,H);
+  const S=320,inp=cv(S,S),ix=inp.getContext('2d');ix.drawImage(img,0,0,S,S);
+  const px=ix.getImageData(0,0,S,S).data,N=S*S,f=new Float32Array(3*N),mean=[.485,.456,.406],sd=[.229,.224,.225];
+  let mx=0;for(let i=0;i<N;i++)for(let c=0;c<3;c++)mx=Math.max(mx,px[i*4+c]);mx=mx||1;
+  for(let i=0;i<N;i++)for(let c=0;c<3;c++)f[c*N+i]=(px[i*4+c]/mx-mean[c])/sd[c];
+  const out=await sess.run({[sess.inputNames[0]]:new ort.Tensor('float32',f,[1,3,S,S])});const m=out[sess.outputNames[0]].data;
+  let lo=Infinity,hi=-Infinity;for(let i=0;i<N;i++){lo=Math.min(lo,m[i]);hi=Math.max(hi,m[i])}
+  const mc=cv(S,S),mxx=mc.getContext('2d'),md=mxx.createImageData(S,S);
+  for(let i=0;i<N;i++){const v=(m[i]-lo)/((hi-lo)||1);md.data[i*4+3]=Math.round(255*Math.min(1,Math.max(0,(v-.12)/.76)))}
+  mxx.putImageData(md,0,0);wx.globalCompositeOperation='destination-in';wx.drawImage(mc,0,0,W,H);wx.globalCompositeOperation='source-over';
+  const a=wx.getImageData(0,0,W,H).data;let x0=W,y0=H,x1=-1,y1=-1,cnt=0;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(a[(y*W+x)*4+3]>110){cnt++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  const cov=cnt/(W*H);if(x1<0||cov<.03||cov>.93)throw{weak:true};
+  const bw=x1-x0+1,bh=y1-y0+1,T=192,box=T*.78,sc=Math.min(box/bw,box/bh),dw=bw*sc,dh=bh*sc;
+  const o=cv(T,T),ox=o.getContext('2d');ox.imageSmoothingQuality='high';
+  ox.shadowColor='rgba(30,42,22,.28)';ox.shadowBlur=10;ox.shadowOffsetY=5;
+  ox.drawImage(work,x0,y0,bw,bh,(T-dw)/2,(T-dh)/2-3,dw,dh);
+  return o.toDataURL('image/png');
+}
+function shrink(file){return new Promise((res,rej)=>{const img=new Image();const u=URL.createObjectURL(file);img.onload=()=>{const S=192,c=document.createElement('canvas');c.width=c.height=S;const s=Math.min(img.width,img.height);c.getContext('2d').drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,S,S);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.72))};img.onerror=rej;img.src=u})}
+
+function bulkSheet(){
+  openSheet(`<h3>Add many at once</h3><p class="note">One item per line. Optionally add the count after a comma, e.g. <b>Snickers, 24</b>. Type is guessed; add photos later.</p>
+    <textarea class="in" id="bTxt" placeholder="Snickers, 24&#10;Coca-Cola 0.5, 12&#10;Lay's paprika&#10;Water 0.5"></textarea>
+    <button class="btn wide" id="bOk" style="margin-top:14px">Add items</button>`);
+  $('bOk').onclick=()=>{let n=0;
+    for(const line of $('bTxt').value.split('\n')){const m=line.split(/[,;\t]/);const name=m[0].trim();if(!name)continue;
+      if(Object.values(items).some(i=>i.name.toLowerCase()===name.toLowerCase()))continue;
+      const g=guess(name);saveItem({id:uid(),name,cat:g.cat,icon:g.icon,photo:'',qty:Math.max(0,parseInt(m[1])||0),created:Date.now()});n++}
+    closeSheet();render();toast(`Added ${n} item${n===1?'':'s'}`)};
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-dq],[data-open],[data-chip],[data-act],[data-v]');if(!t)return;
+  if(t.dataset.dq) change(t.dataset.dq,+t.dataset.d);
+  else if(t.dataset.open) moveSheet(t.dataset.open);
+  else if(t.dataset.chip){filter=t.dataset.chip;render()}
+  else if(t.dataset.act==='add') itemSheet();
+  else if(t.dataset.act==='bulk') bulkSheet();
+  else if(t.dataset.v) show(t.dataset.v);
+});
+$('q').oninput=render;
+$('ordList').addEventListener('change',e=>{const t=e.target;if(t.dataset.oc){ord[t.dataset.oc].on=t.checked;orderText()}});
+$('ordList').addEventListener('input',e=>{const t=e.target;if(t.dataset.on){ord[t.dataset.on].n=Math.max(1,parseInt(t.value)||1);ord[t.dataset.on].on=true;const c=$('ordList').querySelector(`[data-oc="${CSS.escape(t.dataset.on)}"]`);if(c)c.checked=true;orderText()}});
+function show(v){view=v;for(const s of ['stock','order','hist','more'])$('v-'+s).classList.toggle('hide',s!==v);
+  $('tabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('fab').classList.toggle('hide',v!=='stock');
+  if(v==='order'){ord={}}render();scrollTo(0,0)}
+async function copy(txt,okMsg){try{await navigator.clipboard.writeText(txt);toast(okMsg)}catch(e){toast('Copy blocked: select the text and copy it by hand')}}
+$('cpBtn').onclick=()=>copy($('ordText').textContent,'List copied');
+
+/* ---------- backup ---------- */
+const backup=()=>JSON.stringify({app:'snack-stock',v:1,at:new Date().toISOString(),items,logs});
+$('expCp').onclick=()=>copy(backup(),'Backup copied. Paste it into Notes or send it to yourself.');
+$('expBtn').onclick=async()=>{const d=new Date();const fn=`snack-stock-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.json`;
+  try{const dl=await claude.use('downloads');if(!dl)throw 0;await dl.save({filename:fn,data:backup()});}catch(e){copy(backup(),'Download not available here, so the backup was copied instead')}};
+function restore(txt){try{const s=JSON.parse(txt);if(!s||typeof s.items!=='object')throw 0;
+  for(const id of Object.keys(items))if(!s.items[id])delItem(id);
+  for(const it of Object.values(s.items))if(it&&it.id&&it.name)saveItem({...it,qty:Math.max(0,+it.qty||0)});
+  logs=s.logs||{};for(const mk of Object.keys(logs))saveLog(mk);
+  render();$('impMsg').textContent=`Restored ${Object.keys(s.items).length} items.`}catch(e){$('impMsg').textContent='That does not look like a Snack Stock backup.'}}
+$('impBtn').onclick=()=>restore($('impTxt').value);
+$('impFile').onchange=async e=>{const f=e.target.files[0];if(f)restore(await f.text())};
+
+/* ---------- start ---------- */
+loadLocal();render();
+(async()=>{
+  try{ if(!window.claude||!claude.use) return; db=await claude.use('db'); }catch(e){db=null}
+  if(!db){showWarn('');return}
+  mode='cloud';
+  const timer=setTimeout(()=>showWarn('Cloud data can\'t be reached yet. Showing what is saved on this phone.'),10000);
+  let first=true;
+  db.collection('items').onSnapshot(snap=>{
+    if(!snap.metadata.fromCache){clearTimeout(timer);showWarn('')}
+    if(first&&!snap.metadata.fromCache){first=false;
+      if(snap.empty&&Object.keys(items).length){for(const it of Object.values(items))put('items/'+it.id,it);for(const mk of Object.keys(logs))saveLog(mk);return}
+    }
+    const n={};for(const d of snap.docs){const v=d.data();if(v&&v.name)n[d.id]={...v,id:d.id}}
+    for(const p of Object.keys(pend))if(p.startsWith('items/')){const k=p.slice(6);if(pend[p])n[k]=pend[p];else delete n[k]}
+    if(!snap.metadata.fromCache||Object.keys(n).length){items=n;saveLocal();render()}
+  },err=>{clearTimeout(timer);mode='local';showWarn('Cloud saving is off for now; changes stay on this phone.');render()});
+  db.collection('log').onSnapshot(snap=>{
+    const n={...logs};for(const d of snap.docs){const v=d.data();if(v&&Array.isArray(v.entries))n[d.id]=v.entries.slice()}
+    for(const p of Object.keys(pend))if(p.startsWith('log/'))n[p.slice(4)]=pend[p].entries.slice();
+    logs=n;saveLocal();if(view==='hist')renderHist();
+  },()=>{});
+  render();
+})();
+}
+</script>
+</body>
+</html>
