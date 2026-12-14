@@ -98,3 +98,13 @@ int total = lines.values().stream().mapToInt(Integer::intValue).sum(); // как
 В вебе раскладку задаёт CSS, а не код. В Java-интерфейсах это делается кодом или XML:
 JavaFX — `TilePane` / `GridPane`, Android — `RecyclerView` с `GridLayoutManager(context, 3)` (3 колонки).
 Аналога «сколько влезет» (`auto-fill`) там нет, число колонок обычно считают сами: `ширина экрана / ширина карточки`.
+
+## Итерация 9 — анимации
+Наш `el.animate([...кадры], { duration: 320 })` в JavaFX выглядит так:
+```java
+ScaleTransition t = new ScaleTransition(Duration.millis(320), button);
+t.setFromX(0.82); t.setFromY(0.82); t.setToX(1); t.setToY(1);
+t.setInterpolator(Interpolator.SPLINE(.34, 1.56, .64, 1)); // та же «пружинная» кривая
+t.play();
+```
+Конфетти — `AnimationTimer` с методом `handle(now)`: это аналог нашего `requestAnimationFrame` (вызывается каждый кадр).

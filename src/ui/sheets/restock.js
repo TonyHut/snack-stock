@@ -10,6 +10,7 @@ import { openSheet, closeSheet } from '../sheet.js';
 import { picHtml } from '../pic.js';
 import { render } from '../render.js';
 import { toast } from '../toast.js';
+import { confettiFrom } from '../fx.js';
 
 const SCAN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M16 8v8"/></svg>';
 
@@ -74,6 +75,7 @@ export function restockSheet() {
     if (!r) return;
     closeSheet();
     render();
+    confettiFrom($('runBtn'));
     toast(`Took ${r.pcs} pcs (${r.items} item${r.items === 1 ? '' : 's'}) to ${machineName(r.machine)}`, () => { r.undo(); render(); });
   };
 }
