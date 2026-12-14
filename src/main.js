@@ -20,6 +20,7 @@ import { moveSheet } from './ui/sheets/move.js';
 import { itemSheet } from './ui/sheets/item.js';
 import { bulkSheet } from './ui/sheets/bulk.js';
 import { initScanButtons } from './ui/sheets/barcode.js';
+import { initUpdater } from './ui/updater.js';
 
 // 1) Данные с телефона — сразу, без ожидания сети
 initStorage(createLocalStorage());
@@ -51,6 +52,7 @@ state.online = isOnline();
 onNetworkChange(online => { state.online = online; render(); });
 
 render();
+initUpdater(); // новая версия на сайте -> обновиться (важно для иконки на экране «Домой»)
 
 // 3) Облако: внутри артефакта — облако Claude, на сайте — Firebase после входа
 const onCloudError = kind => showWarn(kind === 'quota'
