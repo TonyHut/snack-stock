@@ -84,3 +84,12 @@ String json = http.send(req, HttpResponse.BodyHandlers.ofString()).body();
 Product p = new ObjectMapper().readValue(json, ProductResponse.class).product(); // JSON -> объект (Jackson)
 ```
 В JS `r.json()` сразу даёт объект, а в Java обычно описывают класс (`record Product(String product_name, ...)`).
+
+## Итерация 7 — словарь (Map)
+Наш объект `{ itemId: количество }` в Java — это `Map<String, Integer>`:
+```java
+Map<String, Integer> lines = new LinkedHashMap<>();            // порядок добавления сохраняется
+lines.merge(itemId, 1, Integer::sum);                           // как addToRun(id, 1)
+for (Map.Entry<String, Integer> e : lines.entrySet()) { ... }   // как Object.entries(...)
+int total = lines.values().stream().mapToInt(Integer::intValue).sum(); // как runTotal()
+```

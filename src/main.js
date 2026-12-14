@@ -21,6 +21,7 @@ import { itemSheet } from './ui/sheets/item.js';
 import { bulkSheet } from './ui/sheets/bulk.js';
 import { initScanButtons } from './ui/sheets/barcode.js';
 import { initUpdater } from './ui/updater.js';
+import { restockSheet } from './ui/sheets/restock.js';
 
 // 1) Данные с телефона — сразу, без ожидания сети
 initStorage(createLocalStorage());
@@ -43,6 +44,7 @@ document.addEventListener('click', e => {
   else if (t.dataset.chip) { state.filter = t.dataset.chip; render(); }
   else if (t.dataset.act === 'add') itemSheet();
   else if (t.dataset.act === 'bulk') bulkSheet();
+  else if (t.dataset.act === 'run') restockSheet();
   else if (t.dataset.v) show(t.dataset.v);
 });
 $('q').oninput = render;
