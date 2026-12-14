@@ -57,3 +57,11 @@ public class LocalStorageProvider implements StorageProvider { ... }
       .thenCompose(snap -> snap.exists() ? completedFuture(snap) : db.create(...));
   ```
   или как обычный блокирующий код в отдельном потоке (в Java потоков много, а в JS в браузере — один).
+
+## Итерация 4 — события и слушатели
+Наш `addEventListener('offline', cb)` в Java называется **паттерн Observer / Listener**:
+```java
+public interface NetworkListener { void onChange(boolean online); }   // как наш cb
+network.addListener(online -> { state.online = online; render(); });   // лямбда, как стрелочная функция в JS
+```
+Так же устроены кнопки в Android (`setOnClickListener`) и в Swing (`addActionListener`).

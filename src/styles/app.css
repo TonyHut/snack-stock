@@ -126,3 +126,13 @@ textarea.in{height:140px;padding:10px 12px}
 .hint b{color:var(--blue2);text-decoration:underline}
 .acct-me{font-size:15px;margin:4px 0 10px;overflow-wrap:anywhere}
 .acct-err{color:var(--red);font-size:14px;min-height:1em;margin:8px 0 0}
+.top h1{padding-right:52px}
+.me{position:absolute;right:12px;top:calc(10px + env(safe-area-inset-top));width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:#1e2a16}
+.me svg{width:26px;height:26px}
+.me .av{width:36px;height:36px;border-radius:50%;background:var(--yel);display:grid;place-items:center;font-weight:800;font-size:17px;line-height:1}
+.me .dot{position:absolute;right:2px;bottom:2px;width:13px;height:13px;border-radius:50%;background:#2f9e44;border:2px solid #7B9268}
+.me.offline .dot{background:#c9c9b8}
+.me:active{transform:scale(.94)}
+.sync{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);margin:0 0 10px}
+.sync i{width:10px;height:10px;border-radius:50%;background:#2f9e44;flex:none}
+.sync.off i{background:#c9c9b8}
