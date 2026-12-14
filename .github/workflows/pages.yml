@@ -1,0 +1,51 @@
+# Сборка и публикация на GitHub Pages.
+# - На каждый Pull Request: только сборка (проверка, что ничего не сломалось).
+# - После merge в main: сборка + публикация dist/ на https://tonyhut.github.io/snack-stock/
+name: Build and deploy
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:   # ручной запуск из вкладки Actions
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Проверить, что все файлы на месте
+        run: |
+          for f in index.html ort/ort.wasm.min.js ort/ort-wasm-simd-threaded.wasm ort/ort-wasm-simd-threaded.mjs ort/u2netp.b64.txt zx/zxing-reader.js zx/zxing_reader.wasm; do
+            test -s "dist/$f" || { echo "Нет dist/$f"; exit 1; }
+          done
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

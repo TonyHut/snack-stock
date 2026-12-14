@@ -13,6 +13,7 @@ src/
   providers/           «как» — подключаемые реализации внешних вещей
     storage/local.js        localStorage
     storage/claude-cloud.js облако Claude (claude.use('db')), только внутри артефакта
+    storage/persist.js      просьба к браузеру не удалять данные (navigator.storage.persist)
     platform/download.js    сохранить файл (Claude downloads или обычное скачивание)
   modules/             «что» — бизнес-логика без HTML
     inventory/         остатки, изменение с историей и undo, поиск по штрихкоду, массовое добавление, guess
@@ -34,6 +35,7 @@ vendor/                сторонние библиотеки как есть (
   zx/                  zxing-wasm reader
 scripts/build.mjs      сборка → dist/
 scripts/serve.mjs      локальный сервер для dist/
+.github/workflows/pages.yml  CI: сборка на каждый PR, публикация на GitHub Pages после merge в main
 ```
 
 ## Правило зависимостей
@@ -49,6 +51,15 @@ localStorage, ключ `snackstock.v1`: `{ items, logs }`.
 Облако Claude: документы `items/<id>` и `log/<YYYY-MM>` = `{ entries: [...] }`.
 Backup: `{ app: 'snack-stock', v: 1, at, items, logs }`.
 Меняешь формат → добавь миграцию и подними версию.
+
+## Где что работает
+Код один, а возможности зависят от того, где открыт сайт. Провайдеры сами проверяют,
+есть ли нужная возможность (feature detection), и тихо отключаются, если нет:
+| | Артефакт Claude | GitHub Pages / обычный браузер |
+|---|---|---|
+| localStorage | да | да |
+| облако Claude (`claude.use('db')`) | да | нет → только телефон |
+| скачивание backup | `claude.use('downloads')` | обычная ссылка-скачивание |
 
 ## Сборка
 esbuild собирает `src/main.js` со всеми import-ами в один IIFE-скрипт и вклеивает его и CSS
