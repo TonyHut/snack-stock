@@ -1,0 +1,39 @@
+// Сборка: src/ (много модулей) -> dist/ (один index.html + папки ort/ и zx/).
+// Запуск: npm run build
+import { build } from 'esbuild';
+import { readFile, writeFile, mkdir, cp, rm } from 'node:fs/promises';
+
+const OUT = 'dist';
+
+// 1) Склеиваем все JS-модули в один скрипт (esbuild идёт по import-ам от main.js)
+const js = await build({
+  entryPoints: ['src/main.js'],
+  bundle: true,
+  format: 'iife',          // обычный <script>, всё внутри одной функции
+  target: 'es2020',
+  minify: true,
+  write: false,
+  legalComments: 'none',
+});
+const code = js.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
+
+// 2) CSS
+const css = await readFile('src/styles/app.css', 'utf8');
+
+// 3) Вставляем CSS и JS прямо в HTML
+let html = await readFile('src/index.html', 'utf8');
+const swap = (from, to) => {
+  if (!html.includes(from)) throw new Error('В src/index.html нет строки: ' + from);
+  html = html.replace(from, () => to);
+};
+swap('<link rel="stylesheet" href="styles/app.css">', `<style>\n${css}</style>`);
+swap('<script type="module" src="main.js"></script>', `<script>\n${code}</script>`);
+
+// 4) Пишем dist/
+await rm(OUT, { recursive: true, force: true });
+await mkdir(OUT, { recursive: true });
+await writeFile(`${OUT}/index.html`, html);
+await cp('vendor/ort', `${OUT}/ort`, { recursive: true });
+await cp('vendor/zx', `${OUT}/zx`, { recursive: true });
+
+console.log(`Готово: ${OUT}/index.html (${(html.length / 1024).toFixed(1)} KB) + ${OUT}/ort/ + ${OUT}/zx/`);

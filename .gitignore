@@ -1,0 +1,12 @@
+# зависимости (ставятся через npm install)
+node_modules/
+# результат сборки (собирается через npm run build)
+dist/
+# системный мусор
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*
+# локальные настройки Claude Code
+.claude/settings.local.json
