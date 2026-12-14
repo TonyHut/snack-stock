@@ -12,5 +12,7 @@ description: Build Snack Stock into dist/ and publish it as the Claude artifact 
    `index.html`, `ort/<файл>`, `zx/<файл>`. Если менялся только код — достаточно `index.html`
    (режим patch, WASM-файлы остаются). Возможности артефакта `db` и `downloads` не трогать:
    от них зависят данные пользователя в облаке.
-5. **GitHub Pages**: появится в следующей итерации — тогда описать здесь.
+5. **GitHub Pages**: публикуется сам после merge в `main` (workflow `Build and deploy`).
+   Проверить: вкладка Actions → последний запуск зелёный → открыть https://tonyhut.github.io/snack-stock/.
+   Перезапустить без изменений кода: Actions → Build and deploy → Run workflow.
 6. Публикуй только из смердженного `main`, не из ветки, если владелец не попросил иначе.

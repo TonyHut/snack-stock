@@ -5,6 +5,7 @@ import { state } from './core/state.js';
 import { initStorage, attachCloud, saveLocal, saveLog } from './core/storage.js';
 import { createLocalStorage } from './providers/storage/local.js';
 import { connectClaudeCloud } from './providers/storage/claude-cloud.js';
+import { requestPersistentStorage } from './providers/storage/persist.js';
 import { render, renderHistIfOpen, show, showWarn } from './ui/render.js';
 import { initToast } from './ui/toast.js';
 import { initSheet } from './ui/sheet.js';
@@ -18,6 +19,7 @@ import { initScanButtons } from './ui/sheets/barcode.js';
 
 // 1) Данные с телефона — сразу, без ожидания сети
 initStorage(createLocalStorage());
+requestPersistentStorage(); // не ждём ответа: приложение работает в любом случае
 
 // 2) Обработчики интерфейса
 initToast();
