@@ -93,3 +93,8 @@ lines.merge(itemId, 1, Integer::sum);                           // как addToR
 for (Map.Entry<String, Integer> e : lines.entrySet()) { ... }   // как Object.entries(...)
 int total = lines.values().stream().mapToInt(Integer::intValue).sum(); // как runTotal()
 ```
+
+## Итерация 8 — раскладка
+В вебе раскладку задаёт CSS, а не код. В Java-интерфейсах это делается кодом или XML:
+JavaFX — `TilePane` / `GridPane`, Android — `RecyclerView` с `GridLayoutManager(context, 3)` (3 колонки).
+Аналога «сколько влезет» (`auto-fill`) там нет, число колонок обычно считают сами: `ширина экрана / ширина карточки`.
