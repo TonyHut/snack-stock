@@ -1,0 +1,14 @@
+{
+  "name": "snack-stock",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Phone-first stockroom tracker for a snack and drink vending machine",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "serve": "node scripts/serve.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
