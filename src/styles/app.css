@@ -155,3 +155,8 @@ textarea.in{height:140px;padding:10px 12px}
 .radd{font-weight:800;color:var(--blue2);white-space:nowrap}
 .rfoot{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom));background:var(--card);padding:12px 0 calc(8px + env(safe-area-inset-bottom));margin-top:8px}
 .btn:disabled{opacity:.45}
+/* Итерация 9: кнопки +/− проседают под пальцем (пружинный отскок — в src/ui/fx.js) */
+.pm,.btn,.taps button{transition:transform .12s ease}
+.pm:active:not(:disabled),.btn:active:not(:disabled){transform:scale(.88)}
+.btn:active:not(:disabled){transform:scale(.97)}
+@media(prefers-reduced-motion:reduce){.pm,.btn,.taps button{transition:none}}

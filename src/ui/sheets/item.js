@@ -12,6 +12,7 @@ import { cutout, isCutoutReady } from '../../modules/photo/cutout.js';
 import { openSheet, closeSheet, counterHtml, wireCounter } from '../sheet.js';
 import { render } from '../render.js';
 import { toast } from '../toast.js';
+import { confetti } from '../fx.js';
 import { moveSheet } from './move.js';
 import { lookup as lookupProduct, fetchImage as fetchProductImage } from '../../providers/product-info/openfoodfacts.js';
 
@@ -142,6 +143,7 @@ export function itemSheet(id, opt = {}) {
     if (!id) it.qty = qty();
     saveItem(it);
     closeSheet(); render();
+    if (!id) confetti();
     toast(id ? 'Saved' : `Added ${name} · ${it.qty}`);
   };
   if (id) $('iDel').onclick = () => {

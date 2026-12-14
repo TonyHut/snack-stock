@@ -22,6 +22,7 @@ import { bulkSheet } from './ui/sheets/bulk.js';
 import { initScanButtons } from './ui/sheets/barcode.js';
 import { initUpdater } from './ui/updater.js';
 import { restockSheet } from './ui/sheets/restock.js';
+import { waveIn } from './ui/fx.js';
 
 // 1) Данные с телефона — сразу, без ожидания сети
 initStorage(createLocalStorage());
@@ -48,12 +49,15 @@ document.addEventListener('click', e => {
   else if (t.dataset.v) show(t.dataset.v);
 });
 $('q').oninput = render;
+// iPhone показывает :active (кнопка «проседает») только если на странице есть слушатель touchstart
+document.addEventListener('touchstart', () => {}, { passive: true });
 
 // Интернет пропал/появился — обновляем значок синхронизации
 state.online = isOnline();
 onNetworkChange(online => { state.online = online; render(); });
 
 render();
+waveIn(); // карточки появляются волной при открытии
 initUpdater(); // новая версия на сайте -> обновиться (важно для иконки на экране «Домой»)
 
 // 3) Облако: внутри артефакта — облако Claude, на сайте — Firebase после входа

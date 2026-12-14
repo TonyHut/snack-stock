@@ -8,6 +8,7 @@ import { renderHist } from './views/history.js';
 import { renderMore } from './views/more.js';
 import { renderBadge } from './account-badge.js';
 import { renderRunButton } from './sheets/restock.js';
+import { waveIn } from './fx.js';
 
 export function render() {
   const all = sortedItems(), low = all.filter(isLow);
@@ -18,6 +19,7 @@ export function render() {
   b.textContent = low.length;
   b.classList.toggle('hide', !low.length);
   renderStock(all, low);
+  waveIn({ resume: true }); // перерисовка посреди волны не обрывает её
   if (state.view === 'order') renderOrder();
   if (state.view === 'hist') renderHist();
   renderMore();
@@ -40,6 +42,7 @@ export function show(v) {
   if (v === 'order') resetOrder();
   render();
   scrollTo(0, 0);
+  if (v === 'stock') waveIn();
 }
 
 export function renderHistIfOpen() { if (state.view === 'hist') renderHist(); }
