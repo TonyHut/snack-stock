@@ -13,6 +13,7 @@ import { openSheet, closeSheet, counterHtml, wireCounter } from '../sheet.js';
 import { render } from '../render.js';
 import { toast } from '../toast.js';
 import { moveSheet } from './move.js';
+import { lookup as lookupProduct, fetchImage as fetchProductImage } from '../../providers/product-info/openfoodfacts.js';
 
 export function itemSheet(id, opt = {}) {
   // Редактируем копию: в хранилище попадёт только после «Save»
@@ -31,6 +32,8 @@ export function itemSheet(id, opt = {}) {
     ${id ? '<p class="note">To change the count use + / − on the list, so it shows in history.</p>' : counterHtml('i', 'in stock now')}
     <button class="btn wide" id="iOk" style="margin-top:14px">${id ? 'Save' : 'Add item'}</button>
     ${id ? '<button class="btn danger wide" id="iDel" style="margin-top:10px">Delete item</button>' : ''}`);
+
+  $('sheet').dataset.for = it.id; // чья это шторка (для ответов, которые придут позже)
 
   // --- фото ---
   const fileIn = $('iFile');
@@ -58,15 +61,13 @@ export function itemSheet(id, opt = {}) {
   };
   $('iTog').onclick = e => { const b = e.target.closest('[data-pv]'); if (b) setV(b.dataset.pv); };
 
-  fileIn.onchange = async e => {
-    const f = e.target.files[0]; e.target.value = '';
-    if (!f) return;
+  // Обработка фото: уменьшить, показать, убрать фон. Общая для фото с камеры и из справочника.
+  const usePhoto = async f => {
     const my = ++job; // если сделали новое фото, пока старое обрабатывалось, — старое игнорируем
     vers = {};
     $('iTog').classList.add('hide');
     try { vers.orig = await shrink(f); setV('orig'); } catch (err) { toast('Could not read that photo'); return; }
     st[0] = isCutoutReady() ? 'Removing background…' : 'Removing background (first time downloads about 20 MB)…';
-    st[1] = '';
     stat();
     try {
       const c = await cutout(f);
@@ -81,6 +82,26 @@ export function itemSheet(id, opt = {}) {
     }
     stat();
   };
+  fileIn.onchange = e => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (f) usePhoto(f);
+  };
+
+  // --- справочник товаров: новый штрихкод -> название, тип и фото ---
+  if (!id && it.barcode) (async () => {
+    st[1] = 'Looking up this barcode…'; stat();
+    const info = await lookupProduct(it.barcode);
+    if (!$('iName') || $('sheet').dataset.for !== it.id) return; // шторку уже закрыли или открыли другую
+    if (!info) { st[1] = 'Not found in the product database (or no internet). Type the name.'; stat(); return; }
+    st[1] = 'Found in the product database. Check the name.';
+    if (!$('iName').value.trim()) $('iName').value = info.name;
+    if (info.cat) setCat(info.cat);
+    stat();
+    if (!it.photo && job === 0) {
+      const f = await fetchProductImage(info.imageUrl);
+      if (f && job === 0 && $('sheet').dataset.for === it.id) usePhoto(f);
+    }
+  })();
 
   // --- штрихкод ---
   $('iBcFile').onchange = async e => {

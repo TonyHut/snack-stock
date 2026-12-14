@@ -18,6 +18,7 @@ src/
     firebase/auth.js        вход: email + пароль
     firebase/store.js       база Firestore: склад пользователя + адаптер под cloud-sync
     storage/persist.js      просьба к браузеру не удалять данные (navigator.storage.persist)
+    product-info/openfoodfacts.js  справочник товаров: штрихкод -> название, тип, фото (Open Food Facts)
     platform/download.js    сохранить файл (Claude downloads или обычное скачивание)
     platform/network.js     есть ли интернет (события online/offline)
     platform/updates.js     есть ли на сайте новая версия (version.json в обход кэша)
