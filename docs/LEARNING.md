@@ -33,3 +33,18 @@ toast показывает уже `src/ui/actions.js`.
 `navigator.storage?.persist` — оператор `?.` вернёт `undefined` вместо ошибки, если `storage` нет.
 Посмотри `src/providers/storage/persist.js` и начало `src/providers/storage/claude-cloud.js`
 (`if (!window.claude || !claude.use) return null`) — та же идея.
+
+---
+
+## Итерация 3 — база данных и `async` / `await`
+**Что сделали.** Вход по email и база Firebase: товары хранятся в интернете и одинаковы на всех телефонах.
+Чужой склад не прочитать: это проверяет сервер по `firestore.rules`, а не наш JS (его в браузере можно подменить).
+
+**Почему так.** Облако Claude уже было, и его код синхронизации подошёл и для Firebase. Мы вынесли его в
+`cloud-sync.js`, а для Firebase написали маленький **адаптер**, который делает Firestore похожим на облако Claude
+(`src/providers/firebase/store.js`). Так новое облако — это новый файл, а не переписывание старого.
+
+**Концепт: `async` / `await`.** Сеть отвечает не сразу. `await` значит «подожди ответа здесь, но не морозь
+экран». Функция с `await` внутри помечается `async` и сама возвращает Promise («обещание результата»).
+Посмотри `ensureWorkspace` в `src/providers/firebase/store.js`: «прочитай склад → если нет, создай»
+читается сверху вниз, как обычный код. А ошибки ловятся обычным `try / catch` (см. `src/ui/views/account.js`).

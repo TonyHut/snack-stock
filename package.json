@@ -6,9 +6,13 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "serve": "node scripts/serve.mjs"
+    "serve": "node scripts/serve.mjs",
+    "emulators": "npx -y firebase-tools@15 emulators:start --only auth,firestore --project demo-snack-stock"
   },
   "devDependencies": {
     "esbuild": "^0.28.2"
+  },
+  "dependencies": {
+    "firebase": "^13.5.0"
   }
 }

@@ -5,3 +5,7 @@ export const LOW_STOCK = 6; // столько или меньше = «закан
 
 // Папки с тяжёлыми библиотеками (WASM), лежат рядом с index.html
 export const ASSETS = { ort: 'ort/', zx: 'zx/' };
+
+// Firebase (база данных + вход). Эти значения не секретные: они видны в коде любого сайта.
+// Базу защищают правила доступа в firestore.rules. null = Firebase выключен.
+export const FIREBASE = null;

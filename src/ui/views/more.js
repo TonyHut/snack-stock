@@ -5,11 +5,17 @@ import { backupText, backupFilename, restoreBackup } from '../../modules/backup/
 import { saveFile } from '../../providers/platform/download.js';
 import { copy } from '../clipboard.js';
 import { render } from '../render.js';
+import { renderAccount } from './account.js';
+
+const WHERE = {
+  claude: 'Your data is saved to your Claude account, so it is the same on every device where you open this page. Download a backup now and then anyway.',
+  firebase: 'Your data is saved in your online account, so it is the same on every device where you sign in. Download a backup now and then anyway.',
+  local: 'Your data is saved on this device only. Download a backup regularly so nothing is lost.',
+};
 
 export function renderMore() {
-  $('where').textContent = state.mode === 'cloud'
-    ? 'Your data is saved to your Claude account, so it is the same on every device where you open this page. Download a backup now and then anyway.'
-    : 'Your data is saved on this device only. Download a backup regularly so nothing is lost.';
+  $('where').textContent = WHERE[state.mode] || WHERE.local;
+  renderAccount();
 }
 
 function restore(txt) {

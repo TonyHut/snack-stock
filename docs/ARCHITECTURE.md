@@ -12,7 +12,11 @@ src/
     image.js           canvas, загрузка картинки и скрипта
   providers/           «как» — подключаемые реализации внешних вещей
     storage/local.js        localStorage
+    storage/cloud-sync.js   общая синхронизация с облаком документов (запись, подписка, upload при пустом облаке)
     storage/claude-cloud.js облако Claude (claude.use('db')), только внутри артефакта
+    firebase/app.js         подключение к Firebase по конфигу из core/config.js (+ эмуляторы на localhost/?emu)
+    firebase/auth.js        вход: email + пароль
+    firebase/store.js       база Firestore: склад пользователя + адаптер под cloud-sync
     storage/persist.js      просьба к браузеру не удалять данные (navigator.storage.persist)
     platform/download.js    сохранить файл (Claude downloads или обычное скачивание)
   modules/             «что» — бизнес-логика без HTML
@@ -26,7 +30,7 @@ src/
     render.js          перерисовка шапки и открытой вкладки, переключение вкладок
     actions.js         действие «изменить остаток» = модуль + перерисовка + toast с Undo
     sheet.js toast.js pic.js clipboard.js   общие UI-кусочки
-    views/             вкладки: stock, order, history, more
+    views/             вкладки: stock, order, history, more (+ account — карточка входа в More)
     sheets/            шторки: move, count, item, bulk, barcode
   styles/app.css
   index.html           разметка; при сборке сюда вклеиваются CSS и JS
@@ -35,6 +39,8 @@ vendor/                сторонние библиотеки как есть (
   zx/                  zxing-wasm reader
 scripts/build.mjs      сборка → dist/
 scripts/serve.mjs      локальный сервер для dist/
+firestore.rules        правила доступа к базе (публикуются вручную в Firebase Console)
+firebase.json          настройки локальных эмуляторов Firebase
 .github/workflows/pages.yml  CI: сборка на каждый PR, публикация на GitHub Pages после merge в main
 ```
 
@@ -52,6 +58,16 @@ localStorage, ключ `snackstock.v1`: `{ items, logs }`.
 Backup: `{ app: 'snack-stock', v: 1, at, items, logs }`.
 Меняешь формат → добавь миграцию и подними версию.
 
+Firestore (тот же формат товаров и истории, плюс склад сверху — под будущие роли):
+```
+workspaces/{wsId}                 { name, owner, members: { uid: 'owner'|'editor'|'viewer' }, created }
+workspaces/{wsId}/items/{itemId}  товар
+workspaces/{wsId}/log/{YYYY-MM}   { entries: [...] }
+```
+Сейчас у каждого пользователя один личный склад: `wsId = uid`. Права проверяет сервер по `firestore.rules`:
+читать — участники склада; менять товары — owner и editor; менять склад (участников) — только owner;
+создать можно только свой склад и только себя владельцем.
+
 ## Где что работает
 Код один, а возможности зависят от того, где открыт сайт. Провайдеры сами проверяют,
 есть ли нужная возможность (feature detection), и тихо отключаются, если нет:
@@ -60,6 +76,16 @@ Backup: `{ app: 'snack-stock', v: 1, at, items, logs }`.
 | localStorage | да | да |
 | облако Claude (`claude.use('db')`) | да | нет → только телефон |
 | скачивание backup | `claude.use('downloads')` | обычная ссылка-скачивание |
+| Firebase (вход + база) | нет (там своё облако) | да, если задан `FIREBASE` в config.js и человек вошёл |
+
+## Синхронизация с облаком
+`main.js` выбирает облако: внутри артефакта — облако Claude, иначе после входа — Firebase.
+Оба подключаются через `providers/storage/cloud-sync.js` (паттерн «адаптер»): облако должно уметь
+`doc(path).set/delete` и `collection(name).onSnapshot`. Поэтому новое облако = новый адаптер, а логика та же.
+- Всегда пишем и в localStorage, и в облако. Офлайн — Firestore копит изменения и досылает сам.
+- Первый вход, а облако пустое → товары с телефона заливаются в облако.
+- Облако не пустое → облако главнее, телефон получает его данные.
+- Выход → данные с телефона стираются (они остаются в аккаунте).
 
 ## Сборка
 esbuild собирает `src/main.js` со всеми import-ами в один IIFE-скрипт и вклеивает его и CSS
