@@ -122,3 +122,7 @@ textarea.in{height:140px;padding:10px 12px}
 .bc{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;color:var(--mut)}
 .bc code{font-size:15px;color:var(--ink);font-weight:600}
 .bc .btn{height:40px;font-size:14px;padding:0 12px;margin-left:auto}
+.hint{display:block;width:100%;text-align:left;background:var(--soft);border:1px dashed var(--line);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--mut);margin-bottom:10px}
+.hint b{color:var(--blue2);text-decoration:underline}
+.acct-me{font-size:15px;margin:4px 0 10px;overflow-wrap:anywhere}
+.acct-err{color:var(--red);font-size:14px;min-height:1em;margin:8px 0 0}

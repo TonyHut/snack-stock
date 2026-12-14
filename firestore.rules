@@ -1,0 +1,40 @@
+rules_version = '2';
+// Правила доступа к базе Firestore. Их проверяет сам сервер Firebase,
+// поэтому обойти их из браузера нельзя (в отличие от проверок в нашем JS).
+// Как обновить: Firebase Console → Firestore Database → Rules → вставить этот файл → Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function workspace(wsId) { return get(/databases/$(database)/documents/workspaces/$(wsId)).data; }
+    function role(wsId) { return workspace(wsId).members[request.auth.uid]; }
+    function canRead(wsId) { return signedIn() && request.auth.uid in workspace(wsId).members; }
+    function canWrite(wsId) { return canRead(wsId) && role(wsId) in ['owner', 'editor']; }
+
+    // Склад. Роли участников: owner (владелец), editor (может менять), viewer (только смотрит)
+    match /workspaces/{wsId} {
+      allow read: if signedIn() && (wsId == request.auth.uid || request.auth.uid in resource.data.members);
+      // Создать можно только свой личный склад (id = свой uid) и только себя владельцем
+      allow create: if signedIn() && wsId == request.auth.uid
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.members.keys().hasOnly([request.auth.uid])
+        && request.resource.data.members[request.auth.uid] == 'owner';
+      // Менять склад (в будущем: приглашать людей, раздавать роли) может только владелец
+      allow update: if signedIn() && resource.data.members[request.auth.uid] == 'owner'
+        && request.resource.data.owner == resource.data.owner;
+      allow delete: if false;
+
+      match /items/{itemId} {
+        allow read: if canRead(wsId);
+        allow write: if canWrite(wsId);
+      }
+      match /log/{month} {
+        allow read: if canRead(wsId);
+        allow write: if canWrite(wsId);
+      }
+    }
+
+    // Всё остальное закрыто
+    match /{document=**} { allow read, write: if false; }
+  }
+}

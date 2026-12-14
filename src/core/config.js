@@ -5,3 +5,14 @@ export const LOW_STOCK = 6; // столько или меньше = «закан
 
 // Папки с тяжёлыми библиотеками (WASM), лежат рядом с index.html
 export const ASSETS = { ort: 'ort/', zx: 'zx/' };
+
+// Firebase (база данных + вход). Эти значения не секретные: они видны в коде любого сайта.
+// Базу защищают правила доступа в firestore.rules. null = Firebase выключен.
+export const FIREBASE = {
+  apiKey: 'AIzaSyAZ-4EzWV1YHfzvyolls4vDj0pYli2AhDc',
+  authDomain: 'snack-stock-th.firebaseapp.com',
+  projectId: 'snack-stock-th',
+  storageBucket: 'snack-stock-th.firebasestorage.app',
+  messagingSenderId: '372044576758',
+  appId: '1:372044576758:web:ac94a5f710ec0d9c5739d7',
+};

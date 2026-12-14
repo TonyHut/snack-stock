@@ -7,6 +7,7 @@
 - Как собрать и опубликовать: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
 - О продукте: [docs/PROJECT.md](docs/PROJECT.md)
 - Конспект по JS: [docs/LEARNING.md](docs/LEARNING.md)
+- Как это выглядело бы на Java: [docs/JAVA_NOTES.md](docs/JAVA_NOTES.md)
 
 ```bash
 npm install

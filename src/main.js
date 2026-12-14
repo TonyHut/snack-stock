@@ -6,6 +6,9 @@ import { initStorage, attachCloud, saveLocal, saveLog } from './core/storage.js'
 import { createLocalStorage } from './providers/storage/local.js';
 import { connectClaudeCloud } from './providers/storage/claude-cloud.js';
 import { requestPersistentStorage } from './providers/storage/persist.js';
+import { getFirebase, isFirebaseConfigured } from './providers/firebase/app.js';
+import { onUserChanged } from './providers/firebase/auth.js';
+import { connectFirebaseCloud } from './providers/firebase/store.js';
 import { render, renderHistIfOpen, show, showWarn } from './ui/render.js';
 import { initToast } from './ui/toast.js';
 import { initSheet } from './ui/sheet.js';
@@ -44,27 +47,54 @@ $('q').oninput = render;
 
 render();
 
-// 3) Облако Claude, если приложение открыто как артефакт
-(async () => {
-  const cloud = await connectClaudeCloud({
-    onError: kind => showWarn(kind === 'quota'
-      ? 'Storage is full: delete old items or history.'
-      : 'Could not save to the cloud just now. It is kept on this phone and will retry on next change.'),
-  });
-  if (!cloud) { showWarn(''); return; }
-  attachCloud(cloud);
-  state.mode = 'cloud';
-  cloud.watch({
+// 3) Облако: внутри артефакта — облако Claude, на сайте — Firebase после входа
+const onCloudError = kind => showWarn(kind === 'quota'
+  ? 'Storage is full: delete old items or history.'
+  : 'Could not save to the cloud just now. It is kept on this phone and will retry on next change.');
+
+let cloud = null;
+
+// Подключить облако: все изменения пишутся туда, изменения из облака приходят сюда
+function startSync(c, mode) {
+  cloud = c;
+  attachCloud(c);
+  state.mode = mode;
+  c.watch({
     onSlow: () => showWarn('Cloud data can\'t be reached yet. Showing what is saved on this phone.'),
     onOnline: () => showWarn(''),
     onFail: () => { state.mode = 'local'; showWarn('Cloud saving is off for now; changes stay on this phone.'); render(); },
     hasLocalItems: () => Object.keys(state.items).length > 0,
     uploadAll: () => {
-      for (const it of Object.values(state.items)) cloud.put('items/' + it.id, it);
+      for (const it of Object.values(state.items)) c.put('items/' + it.id, it);
       for (const mk of Object.keys(state.logs)) saveLog(mk);
     },
     onItems: items => { state.items = items; saveLocal(); render(); },
     onLogs: logs => { state.logs = { ...state.logs, ...logs }; saveLocal(); renderHistIfOpen(); },
   });
   render();
+}
+
+function stopSync() {
+  if (cloud) cloud.stop();
+  cloud = null;
+  attachCloud(null);
+  state.mode = 'local';
+}
+
+(async () => {
+  const claudeCloud = await connectClaudeCloud({ onError: onCloudError });
+  if (claudeCloud) { startSync(claudeCloud, 'claude'); return; }
+  showWarn('');
+  if (!isFirebaseConfigured()) return;
+  getFirebase();
+  onUserChanged(async user => {
+    stopSync();
+    state.user = user;
+    state.authReady = true;
+    if (user) {
+      try { startSync(await connectFirebaseCloud(user, { onError: onCloudError }), 'firebase'); }
+      catch (e) { console.warn(e); showWarn('Could not open your online stock. Changes stay on this phone for now.'); }
+    }
+    render();
+  });
 })();

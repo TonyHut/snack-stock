@@ -14,10 +14,23 @@ npm run build    # dist/index.html + dist/ort/ + dist/zx/
 npm run serve    # http://localhost:8080 (PORT=xxxx для другого порта)
 ```
 
+## Firebase
+- Проект Firebase: `snack-stock-th` (владелец Tonny). Конфиг — `FIREBASE` в `src/core/config.js` (не секрет). `null` = вход и база выключены.
+- Правила доступа — `firestore.rules`. После изменения: Firebase Console → Firestore Database → Rules →
+  вставить файл → **Publish**. Без этого сайт с новыми правилами работать не будет.
+- В Authentication → Settings → Authorized domains должен быть `tonyhut.github.io`.
+- Локальная проверка без настоящей базы (нужна Java 21+):
+  `npm run emulators` в одном терминале, `npm run build && npm run serve` в другом,
+  открыть http://localhost:8080/?emu — приложение подключится к эмуляторам (проект `demo-snack-stock`).
+  С `?emu` приложение подменяет projectId на `demo-snack-stock` и в настоящую базу не пишет.
+
 ## Проверка перед PR
 Ручной сценарий (пока нет автотестов): добавить товар, +/−, Undo, точное количество,
 Order (текст и ссылка WhatsApp), History, Bulk add, Backup → Restore, скан фото со штрихкодом,
 фото товара (фон удаляется, переключатель Clean/Original).
+С базой: регистрация, вход на втором устройстве (видны те же товары), изменение на одном видно на другом,
+работа без интернета и досинхронизация, выход (телефон очищается, в базе всё остаётся),
+чужой пользователь не видит чужой склад.
 В консоли браузера не должно быть ошибок.
 
 ## Публикация

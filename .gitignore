@@ -10,3 +10,4 @@ Thumbs.db
 .env.*
 # локальные настройки Claude Code
 .claude/settings.local.json
+.firebase/

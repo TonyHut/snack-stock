@@ -1,0 +1,59 @@
+# Как это выглядело бы на Java
+
+Приложение написано на **JavaScript**: только он работает прямо в браузере телефона.
+**Java** — другой язык, хоть название и похоже. Обычно на нём пишут сервер (бэкенд) или Android-приложения.
+Здесь коротко: какие идеи из каждой итерации есть в Java и как они там называются.
+
+| JavaScript (у нас) | Java |
+|---|---|
+| файл-модуль `inventory.js` | класс `Inventory` в пакете `com.snackstock.inventory` |
+| `export` / `import` | `public` + `import com.snackstock...` |
+| объект `{ name, qty }` | класс `Item { String name; int qty; }` или `record Item(String name, int qty)` |
+| `npm`, `package.json` | Maven `pom.xml` / Gradle `build.gradle` |
+| сборка esbuild → `dist/` | `mvn package` → `.jar` |
+
+---
+
+## Итерация 1 — модули и слои
+Наши папки `core / providers / modules / ui` — это **пакеты** в Java:
+```java
+package com.snackstock.inventory;
+
+public class Inventory {
+    private static final int LOW_STOCK = 6;            // как LOW_STOCK в config.js
+    public boolean isLow(Item it) { return it.qty() <= LOW_STOCK; }
+}
+```
+То, что у нас «провайдер с одинаковыми методами», в Java записывается явно через **интерфейс**:
+```java
+public interface StorageProvider {               // как local.js / claude-cloud.js
+    Data load();
+    void save(Data data);
+}
+public class LocalStorageProvider implements StorageProvider { ... }
+```
+В JS интерфейс — просто договорённость (одинаковые имена функций). Java проверяет его при компиляции.
+
+## Итерация 2 — хостинг и feature detection
+- Сайт на GitHub Pages — это статические файлы. Java-сервер так не выложить, ему нужен хостинг, где он постоянно
+  запущен (Render, Railway, VPS). Отсюда «засыпание» бесплатных серверов, о котором ты слышал.
+- GitHub Actions одинаково собирает и Java (`mvn package`), и JS (`npm run build`).
+- `?.` (optional chaining) в Java нет. Аналог — `Optional`:
+  `Optional.ofNullable(storage).map(Storage::persist).orElse(false)`.
+
+## Итерация 3 — база данных, вход, async
+- У нас браузер ходит в Firebase напрямую, а права проверяют правила базы. В классической Java-схеме между
+  телефоном и базой стоит **свой сервер**: Spring Boot + PostgreSQL. Права проверяет Spring Security:
+  ```java
+  @PreAuthorize("hasRole('EDITOR')")
+  @PostMapping("/workspaces/{ws}/items")
+  public Item save(@PathVariable String ws, @RequestBody Item item) { return repo.save(item); }
+  ```
+- Наш «адаптер» (Firestore → интерфейс cloud-sync) — классический паттерн из Java (Adapter, книга «Gang of Four»):
+  класс реализует нужный интерфейс и внутри вызывает чужой API.
+- `async/await` и `Promise` в Java выглядят как `CompletableFuture`:
+  ```java
+  CompletableFuture<Workspace> ws = db.get("workspaces/" + uid)
+      .thenCompose(snap -> snap.exists() ? completedFuture(snap) : db.create(...));
+  ```
+  или как обычный блокирующий код в отдельном потоке (в Java потоков много, а в JS в браузере — один).
