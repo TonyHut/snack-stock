@@ -19,6 +19,7 @@ src/
     firebase/store.js       база Firestore: склад пользователя + адаптер под cloud-sync
     storage/persist.js      просьба к браузеру не удалять данные (navigator.storage.persist)
     platform/download.js    сохранить файл (Claude downloads или обычное скачивание)
+    platform/network.js     есть ли интернет (события online/offline)
   modules/             «что» — бизнес-логика без HTML
     inventory/         остатки, изменение с историей и undo, поиск по штрихкоду, массовое добавление, guess
     order/             текст закупки, ссылка WhatsApp
@@ -30,6 +31,7 @@ src/
     render.js          перерисовка шапки и открытой вкладки, переключение вкладок
     actions.js         действие «изменить остаток» = модуль + перерисовка + toast с Undo
     sheet.js toast.js pic.js clipboard.js   общие UI-кусочки
+    account-badge.js   значок аккаунта в шапке: буква email + точка онлайн/офлайн, ведёт в More
     views/             вкладки: stock, order, history, more (+ account — карточка входа в More)
     sheets/            шторки: move, count, item, bulk, barcode
   styles/app.css

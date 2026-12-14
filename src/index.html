@@ -14,6 +14,7 @@
 <body>
 <header class="top">
   <h1>Snack Stock</h1>
+  <button class="me hide" id="me" data-v="more" aria-label="Account"></button>
   <div class="sum"><span><b id="sItems">0</b> items</span><span><b id="sUnits">0</b> in stock</span><span class="low"><b id="sLow">0</b> running low</span></div>
 </header>
 
@@ -54,10 +55,10 @@
 
   <section id="v-more" class="hide">
     <h2 class="sec">Items and backup</h2>
+    <div class="card hide" id="acct"></div>
     <div class="card">
       <div class="acts"><button class="btn" data-act="add">Add item</button><button class="btn ghost" data-act="bulk">Add many at once</button></div>
     </div>
-    <div class="card hide" id="acct"></div>
     <div class="card">
       <h3 style="margin:0 0 6px">Backup</h3>
       <p class="note" id="where"></p>

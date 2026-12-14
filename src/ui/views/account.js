@@ -16,14 +16,24 @@ export function renderAccount() {
   $('acctHint').classList.toggle('hide', !on || !state.authReady || !!state.user);
   if (!on || !state.authReady) return;
   const key = state.user ? state.user.uid : '';
-  if (shownFor === key) return;
-  shownFor = key;
-  if (state.user) renderSignedIn(); else renderSignedOut();
+  if (shownFor !== key) {
+    shownFor = key;
+    if (state.user) renderSignedIn(); else renderSignedOut();
+  }
+  if (state.user) renderSync();
+}
+
+// Строка статуса: синхронизировано или ждём интернет
+function renderSync() {
+  const el = $('aSync');
+  el.classList.toggle('off', !state.online);
+  el.querySelector('span').textContent = state.online ? 'Synced. Changes save online right away.' : 'Offline. Changes are kept on this phone and will sync when you are back online.';
 }
 
 function renderSignedIn() {
   $('acct').innerHTML = `<h3 style="margin:0 0 6px">Account</h3>
     <p class="acct-me">Signed in as <b>${esc(state.user.email)}</b></p>
+    <p class="sync" id="aSync"><i></i><span></span></p>
     <p class="note">Items and history are saved in the online database. Sign in with the same email on another phone to see the same stock.</p>
     <button class="btn ghost wide" id="aOut">Sign out</button>`;
   $('aOut').onclick = async () => {

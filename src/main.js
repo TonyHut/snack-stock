@@ -8,6 +8,7 @@ import { connectClaudeCloud } from './providers/storage/claude-cloud.js';
 import { requestPersistentStorage } from './providers/storage/persist.js';
 import { getFirebase, isFirebaseConfigured } from './providers/firebase/app.js';
 import { onUserChanged } from './providers/firebase/auth.js';
+import { isOnline, onNetworkChange } from './providers/platform/network.js';
 import { connectFirebaseCloud } from './providers/firebase/store.js';
 import { render, renderHistIfOpen, show, showWarn } from './ui/render.js';
 import { initToast } from './ui/toast.js';
@@ -44,6 +45,10 @@ document.addEventListener('click', e => {
   else if (t.dataset.v) show(t.dataset.v);
 });
 $('q').oninput = render;
+
+// Интернет пропал/появился — обновляем значок синхронизации
+state.online = isOnline();
+onNetworkChange(online => { state.online = online; render(); });
 
 render();
 
