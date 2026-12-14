@@ -1,12 +1,13 @@
 // Вкладка «History»: все + и − по дням.
 import { $, esc, pad } from '../../core/utils.js';
 import { recentEventsByDay } from '../../modules/history/history.js';
+import { machineName } from '../../modules/machines/machines.js';
 
 const dayLabel = k => {
   const today = new Date().toDateString(), yest = new Date(Date.now() - 864e5).toDateString();
   return k === today ? 'Today' : k === yest ? 'Yesterday' : new Date(k).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 };
-const kindLabel = e => e.k === 'count' ? 'stock count' : e.d > 0 ? 'arrived' : 'to machine';
+const kindLabel = e => e.k === 'count' ? 'stock count' : e.d > 0 ? 'arrived' : e.machine ? 'to ' + machineName(e.machine) : 'to machine';
 
 export function renderHist() {
   const days = recentEventsByDay();

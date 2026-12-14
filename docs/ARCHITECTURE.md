@@ -27,6 +27,8 @@ src/
     order/             текст закупки, ссылка WhatsApp
     history/           события по дням
     backup/            JSON-копия и восстановление
+    machines/          список автоматов и автомат по умолчанию (пока один, из config.js)
+    restock/           «загрузка автомата»: список что беру (сохраняется в snackstock.run), списать всё разом с Undo
     scanner/           чтение штрихкода (zxing WASM, ленивая загрузка)
     photo/             удаление фона (onnxruntime + u2netp), уменьшение фото
   ui/                  всё, что трогает DOM
@@ -36,7 +38,7 @@ src/
     updater.js         автообновление: при открытии и возврате на экран; если человек что-то вводит — кнопка Update
     account-badge.js   значок аккаунта в шапке: буква email + точка онлайн/офлайн, ведёт в More
     views/             вкладки: stock, order, history, more (+ account — карточка входа в More)
-    sheets/            шторки: move, count, item, bulk, barcode
+    sheets/            шторки: move, count, item, bulk, barcode, restock (Take to machine)
   styles/app.css
   index.html           разметка; при сборке сюда вклеиваются CSS и JS
 vendor/                сторонние библиотеки как есть (не редактировать)
@@ -58,7 +60,9 @@ firebase.json          настройки локальных эмуляторо�
 ## Данные (не ломать!)
 localStorage, ключ `snackstock.v1`: `{ items, logs }`.
 - `items[id] = { id, name, cat, qty, icon, photo (data URL), cut (bool), barcode, created, upd }`
-- `logs['YYYY-MM'] = [{ id, t, item, name, d (+/-), after, k: 'in'|'out'|'count' }]`
+- `logs['YYYY-MM'] = [{ id, t, item, name, d (+/-), after, k: 'in'|'out'|'count', machine? }]`
+  `machine` (с итерации 7) — id автомата из `MACHINES` в config.js; есть у каждого `out`. У старых записей его нет.
+- `snackstock.run` (отдельный ключ, только телефон) — незавершённая загрузка автомата `{ machine, lines: { itemId: n } }`.
 Облако Claude: документы `items/<id>` и `log/<YYYY-MM>` = `{ entries: [...] }`.
 Backup: `{ app: 'snack-stock', v: 1, at, items, logs }`.
 Меняешь формат → добавь миграцию и подними версию.

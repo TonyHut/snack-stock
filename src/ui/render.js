@@ -7,6 +7,7 @@ import { renderOrder, resetOrder } from './views/order.js';
 import { renderHist } from './views/history.js';
 import { renderMore } from './views/more.js';
 import { renderBadge } from './account-badge.js';
+import { renderRunButton } from './sheets/restock.js';
 
 export function render() {
   const all = sortedItems(), low = all.filter(isLow);
@@ -21,6 +22,7 @@ export function render() {
   if (state.view === 'hist') renderHist();
   renderMore();
   renderBadge();
+  renderRunButton();
 }
 
 export function showWarn(t) {

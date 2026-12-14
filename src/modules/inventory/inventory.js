@@ -4,6 +4,7 @@ import { LOW_STOCK } from '../../core/config.js';
 import { uid, monthKey } from '../../core/utils.js';
 import { saveItem, saveLog } from '../../core/storage.js';
 import { guess } from './guess.js';
+import { defaultMachine } from '../machines/machines.js';
 
 export const isLow = it => it.qty <= LOW_STOCK;
 
@@ -15,14 +16,18 @@ export const findByBarcode = (code, exceptId) =>
   Object.values(state.items).find(x => x.barcode === code && x.id !== exceptId);
 
 // Изменить остаток на delta и записать в историю.
+// extra — доп. поля записи истории, например { machine: 'm1' }.
+// Каждое списание (out) идёт в какой-то автомат: если не указан — в автомат по умолчанию.
 // Возвращает { item, d, after, undo } или null, если ничего не изменилось.
-export function changeQty(id, delta, why) {
+export function changeQty(id, delta, why, extra = {}) {
   const it = state.items[id];
   if (!it || !delta) return null;
   const before = it.qty, after = Math.max(0, before + delta), d = after - before;
   if (!d) return null;
   saveItem({ ...it, qty: after, upd: Date.now() });
-  const e = { id: uid(), t: Date.now(), item: id, name: it.name, d, after, k: why || (d > 0 ? 'in' : 'out') };
+  const k = why || (d > 0 ? 'in' : 'out');
+  const e = { id: uid(), t: Date.now(), item: id, name: it.name, d, after, k, ...extra };
+  if (k === 'out' && !e.machine) e.machine = defaultMachine().id;
   const mk = monthKey(e.t);
   (state.logs[mk] = state.logs[mk] || []).push(e);
   saveLog(mk);
