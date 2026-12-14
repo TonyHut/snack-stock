@@ -3,13 +3,15 @@ import { $ } from '../core/utils.js';
 
 let undoFn = null, timer = null;
 
-export function toast(msg, undo) {
+// undo — что сделать по кнопке; label — подпись кнопки (по умолчанию Undo)
+export function toast(msg, undo, label = 'Undo', ms = 5000) {
   $('tmsg').textContent = msg;
+  $('tundo').textContent = label;
   undoFn = undo;
   $('tundo').style.display = undo ? '' : 'none';
   $('toast').classList.add('on');
   clearTimeout(timer);
-  timer = setTimeout(hideToast, 5000);
+  timer = setTimeout(hideToast, ms);
 }
 export const hideToast = () => $('toast').classList.remove('on');
 

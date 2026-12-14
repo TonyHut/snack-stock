@@ -65,3 +65,12 @@ public interface NetworkListener { void onChange(boolean online); }   // как 
 network.addListener(online -> { state.online = online; render(); });   // лямбда, как стрелочная функция в JS
 ```
 Так же устроены кнопки в Android (`setOnClickListener`) и в Swing (`addActionListener`).
+
+## Итерация 5 — версии и кэш
+- Номер версии в Java обычно задаёт сборка: `<version>` в `pom.xml`, а в код он попадает через
+  `getClass().getPackage().getImplementationVersion()` (как наш `APP_VERSION`, который подставляет esbuild).
+- Запрос без кэша в Java (`java.net.http.HttpClient`) — заголовок `Cache-Control: no-cache`:
+  ```java
+  HttpRequest req = HttpRequest.newBuilder(URI.create(base + "version.json"))
+      .header("Cache-Control", "no-cache").build();
+  ```

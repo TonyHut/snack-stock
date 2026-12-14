@@ -20,6 +20,7 @@ src/
     storage/persist.js      просьба к браузеру не удалять данные (navigator.storage.persist)
     platform/download.js    сохранить файл (Claude downloads или обычное скачивание)
     platform/network.js     есть ли интернет (события online/offline)
+    platform/updates.js     есть ли на сайте новая версия (version.json в обход кэша)
   modules/             «что» — бизнес-логика без HTML
     inventory/         остатки, изменение с историей и undo, поиск по штрихкоду, массовое добавление, guess
     order/             текст закупки, ссылка WhatsApp
@@ -31,6 +32,7 @@ src/
     render.js          перерисовка шапки и открытой вкладки, переключение вкладок
     actions.js         действие «изменить остаток» = модуль + перерисовка + toast с Undo
     sheet.js toast.js pic.js clipboard.js   общие UI-кусочки
+    updater.js         автообновление: при открытии и возврате на экран; если человек что-то вводит — кнопка Update
     account-badge.js   значок аккаунта в шапке: буква email + точка онлайн/офлайн, ведёт в More
     views/             вкладки: stock, order, history, more (+ account — карточка входа в More)
     sheets/            шторки: move, count, item, bulk, barcode
@@ -93,6 +95,12 @@ workspaces/{wsId}/log/{YYYY-MM}   { entries: [...] }
 esbuild собирает `src/main.js` со всеми import-ами в один IIFE-скрипт и вклеивает его и CSS
 в `index.html`. WASM-библиотеки (~20 МБ) не вклеиваются, а копируются рядом: `dist/ort/`, `dist/zx/`,
 и грузятся только когда нужны (первое сканирование / первое фото).
+
+## Версии и обновление
+`scripts/build.mjs` ставит номер версии (в CI — короткий хэш коммита) в код (`APP_VERSION`) и в `dist/version.json`.
+Приложение сравнивает их при открытии и при каждом возврате на экран (`visibilitychange`, `pageshow`).
+Новая версия → перезагрузка на `?v=<версия>` (новый адрес = браузер не берёт старую копию из кэша).
+Нужно в первую очередь для иконки на экране «Домой» на iPhone: она часто не перезагружает страницу, а «будит» старую.
 
 ## Как добавить функционал
 См. `.claude/skills/new-module/SKILL.md`.

@@ -5,6 +5,10 @@ import { readFile, writeFile, mkdir, cp, rm } from 'node:fs/promises';
 
 const OUT = 'dist';
 
+// Номер версии: в GitHub Actions — короткий хэш коммита, локально — время сборки.
+// Попадает в код (APP_VERSION) и в dist/version.json, чтобы приложение узнало о новой версии.
+const VERSION = (process.env.GITHUB_SHA || '').slice(0, 7) || 'dev-' + Date.now();
+
 // 1) Склеиваем все JS-модули в один скрипт (esbuild идёт по import-ам от main.js)
 const js = await build({
   entryPoints: ['src/main.js'],
@@ -14,6 +18,7 @@ const js = await build({
   minify: true,
   write: false,
   legalComments: 'none',
+  define: { APP_VERSION: JSON.stringify(VERSION) }, // подставить строку вместо имени APP_VERSION
 });
 const code = js.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 
@@ -33,7 +38,8 @@ swap('<script type="module" src="main.js"></script>', `<script>\n${code}</script
 await rm(OUT, { recursive: true, force: true });
 await mkdir(OUT, { recursive: true });
 await writeFile(`${OUT}/index.html`, html);
+await writeFile(`${OUT}/version.json`, JSON.stringify({ version: VERSION }));
 await cp('vendor/ort', `${OUT}/ort`, { recursive: true });
 await cp('vendor/zx', `${OUT}/zx`, { recursive: true });
 
-console.log(`Готово: ${OUT}/index.html (${(html.length / 1024).toFixed(1)} KB) + ${OUT}/ort/ + ${OUT}/zx/`);
+console.log(`Версия ${VERSION}. Готово: ${OUT}/index.html (${(html.length / 1024).toFixed(1)} KB) + ${OUT}/ort/ + ${OUT}/zx/`);
