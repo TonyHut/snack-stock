@@ -44,5 +44,6 @@ await writeFile(`${OUT}/index.html`, html);
 await writeFile(`${OUT}/version.json`, JSON.stringify({ version: VERSION }));
 await cp('vendor/ort', `${OUT}/ort`, { recursive: true });
 await cp('vendor/zx', `${OUT}/zx`, { recursive: true });
+await cp('assets/demo', `${OUT}/demo`, { recursive: true }); // фото товаров для демо-режима (?demo)
 
-console.log(`Версия ${VERSION}. Готово: ${OUT}/index.html (${(html.length / 1024).toFixed(1)} KB) + ${OUT}/ort/ + ${OUT}/zx/`);
+console.log(`Версия ${VERSION}. Готово: ${OUT}/index.html (${(html.length / 1024).toFixed(1)} KB) + ${OUT}/ort/ + ${OUT}/zx/ + ${OUT}/demo/`);

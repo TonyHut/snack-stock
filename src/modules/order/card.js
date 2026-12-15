@@ -1,6 +1,7 @@
 // Фото для заказа: коллаж до 4 карточек товаров (фото + название + «× N») на одной картинке JPEG.
 // Рисуем на canvas в памяти — на страницу он не попадает, поэтому это модуль, а не UI.
 import { cv } from '../../core/image.js';
+import { hasPhoto } from '../../core/utils.js';
 
 const W = 600, H = 760, PH = 560; // размер карточки и высота области фото
 const FONT = 'Archivo, system-ui, -apple-system, sans-serif';
@@ -54,7 +55,7 @@ async function drawCell(ctx, it, n, x, y, w) {
 
   // Фото: вырезанное (без фона) — целиком, обычное — заполняет область
   let img = null;
-  if (it.photo && String(it.photo).startsWith('data:image/')) img = await imgFrom(it.photo).catch(() => null);
+  if (hasPhoto(it)) img = await imgFrom(it.photo).catch(() => null);
   if (img) {
     const pad = it.cut ? 30 : 0;
     const bw = W - pad * 2, bh = PH - pad * 2;

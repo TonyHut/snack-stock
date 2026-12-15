@@ -10,6 +10,7 @@ src/
     storage.js         фасад хранения: saveItem / deleteItem / saveLog → провайдеры;
                        кухня: saveKitchenDoc / saveKitchenLog (свой локальный ключ, свои коллекции в облаке)
     utils.js           $, esc, uid, pad, monthKey
+    utils.js: hasPhoto — можно ли показать фото товара (data URL или фото примера demo/*.jpg)
     demo.js            DEMO = открыто ли по ссылке с ?demo (одно место, где это решается)
     image.js           canvas, загрузка картинки и скрипта
   providers/           «как» — подключаемые реализации внешних вещей
@@ -60,6 +61,7 @@ src/
 vendor/                сторонние библиотеки как есть (не редактировать)
   ort/                 ONNX Runtime Web 1.30.0 + модель u2netp (base64)
   zx/                  zxing-wasm reader
+assets/demo/           фото товаров для демо (Open Food Facts), при сборке → dist/demo/; источник — README.md в папке
 scripts/build.mjs      сборка → dist/
 scripts/serve.mjs      локальный сервер для dist/
 firestore.rules        правила доступа к базе (публикуются вручную в Firebase Console)

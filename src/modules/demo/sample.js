@@ -6,19 +6,23 @@ import { DEFAULT_FRIDGE, MACHINES } from '../../core/config.js';
 
 const DAY = 864e5;
 
-// [название, тип, количество]
+// [название, тип, количество, фото из assets/demo/] — фото похожих товаров из Open Food Facts (лицензия CC BY-SA)
 const STOCK = [
-  ['Coca-Cola 0.5L', 'Drink', 36], ['Fanta Orange 0.5L', 'Drink', 18], ['Water still 0.5L', 'Drink', 42],
-  ['Water sparkling 0.5L', 'Drink', 8], ['Red Bull 250ml', 'Drink', 24], ['Monster Energy', 'Drink', 4],
-  ['Snickers 50g', 'Snack', 30], ['Twix 50g', 'Snack', 12], ['KitKat 4 fingers', 'Snack', 6],
-  ['Lay\'s Paprika', 'Snack', 15], ['Pringles Original', 'Snack', 0], ['Oreo cookies', 'Snack', 9],
-  ['Chewing gum', 'Other', 20],
+  ['Coca-Cola 0.5L', 'Drink', 36, 'coca-cola'], ['Fanta Orange 0.5L', 'Drink', 18, 'fanta'],
+  ['Evian 0.5L', 'Drink', 42, 'evian'], ['S.Pellegrino 1L', 'Drink', 8, 'pellegrino'],
+  ['Red Bull 250ml', 'Drink', 24, 'red-bull'], ['Monster Energy 500ml', 'Drink', 4, 'monster'],
+  ['Snickers 50g', 'Snack', 30, 'snickers'], ['Twix 50g', 'Snack', 12, 'twix'], ['Mars 51g', 'Snack', 6, 'mars'],
+  ['Lay\'s Nature 155g', 'Snack', 15, 'lays'], ['Pringles Original', 'Snack', 0, 'pringles'],
+  ['Oreo Original', 'Snack', 9, 'oreo'], ['Kinder Surprise', 'Snack', 20, 'kinder'],
 ];
-// [название, холодильник, количество]
+// [название, холодильник, количество, фото]
 const KITCHEN = [
-  ['Milk 1L', 'f1', 4], ['Butter', 'f1', 2], ['Eggs 10 pcs', 'f1', 3], ['Cheese', 'f1', 1],
-  ['Tomatoes', 'f1', 6], ['Ice cream', 'f2', 5], ['Frozen pizza', 'f2', 2], ['Ice cubes', 'f2', 1],
+  ['Camembert President', 'f1', 2, 'camembert'], ['Mayonnaise Thomy', 'f1', 1, 'mayonnaise'],
+  ['Badoit 1L', 'f1', 6, 'badoit'],
+  ['Ristorante Mozzarella', 'f2', 3, 'pizza-mozzarella'], ['Ristorante Speciale', 'f2', 1, 'pizza-speciale'],
 ];
+// Фото заранее вписаны в белую рамку 4:3 (как карточка), поэтому бутылки не обрезаются
+const photo = key => `demo/${key}.jpg`;
 
 // Пара событий истории за последние дни. byName — у кухни видно, кто изменил.
 function history(items, now, kitchen) {
@@ -37,9 +41,9 @@ function history(items, now, kitchen) {
 
 export function sampleStock(now = Date.now()) {
   const items = {};
-  STOCK.forEach(([name, cat, qty], i) => {
+  STOCK.forEach(([name, cat, qty, pic], i) => {
     const id = 'demo-s' + i;
-    items[id] = { id, name, cat, qty, icon: guess(name).icon, photo: '', created: now - 30 * DAY };
+    items[id] = { id, name, cat, qty, icon: guess(name).icon, photo: photo(pic), created: now - 30 * DAY };
   });
   return { items, logs: history(items, now, false) };
 }
@@ -50,9 +54,9 @@ export function sampleKitchen(now = Date.now()) {
     f2: { id: 'f2', name: 'Freezer', created: now - 29 * DAY },
   };
   const items = {};
-  KITCHEN.forEach(([name, fridge, qty], i) => {
+  KITCHEN.forEach(([name, fridge, qty, pic], i) => {
     const id = 'demo-k' + i;
-    items[id] = { id, name, fridge, qty, icon: guess(name).icon, photo: '', created: now - 20 * DAY };
+    items[id] = { id, name, fridge, qty, icon: guess(name).icon, photo: photo(pic), created: now - 20 * DAY };
   });
   return { fridges, items, logs: history(items, now, true) };
 }
