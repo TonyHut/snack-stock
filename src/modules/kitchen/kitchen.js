@@ -3,8 +3,8 @@
 // У каждой записи истории есть поле by — кто изменил (пригодится, когда появятся роли и второй человек).
 import { state } from '../../core/state.js';
 import { KITCHEN_LOW, DEFAULT_FRIDGE } from '../../core/config.js';
-import { uid, monthKey } from '../../core/utils.js';
-import { saveKitchenDoc, saveKitchenLog } from '../../core/storage.js';
+import { uid } from '../../core/utils.js';
+import { saveKitchenDoc, bumpKitchenItem, setKitchenQty, addKitchenEvent, removeKitchenEvent } from '../../core/storage.js';
 import { guess } from '../inventory/guess.js';
 
 const K = () => state.kitchen;
@@ -54,7 +54,9 @@ export const findKitchenByBarcode = (code, exceptId) =>
 
 export function saveKitchenItem(it) {
   ensureFridge(it.fridge || fridges()[0].id);
-  saveKitchenDoc('items', it.id, { ...it, fridge: it.fridge || fridges()[0].id, icon: it.icon || guess(it.name).icon, upd: Date.now() });
+  // Продукт уже есть -> правка: количество не трогаем (его мог поменять другой человек)
+  saveKitchenDoc('items', it.id, { ...it, fridge: it.fridge || fridges()[0].id, icon: it.icon || guess(it.name).icon, upd: Date.now() },
+    { keepQty: !!K().items[it.id] });
 }
 export const deleteKitchenItem = id => saveKitchenDoc('items', id, null);
 
@@ -68,18 +70,20 @@ export function changeKitchenQty(id, delta, why) {
   if (!it || !delta) return null;
   const before = it.qty, after = Math.max(0, before + delta), d = after - before;
   if (!d) return null;
-  saveKitchenDoc('items', id, { ...it, qty: after, upd: Date.now() });
-  const e = { id: uid(), t: Date.now(), item: id, name: it.name, fridge: fridgeOf(it), d, after, k: why || (d > 0 ? 'in' : 'out') };
+  const k = why || (d > 0 ? 'in' : 'out');
+  const next = { ...it, qty: after, upd: Date.now() };
+  if (k === 'count') setKitchenQty(next); else bumpKitchenItem(next, d); // как на складе: «прибавь d», пересчёт — точное число
+  const e = { id: uid(), t: Date.now(), item: id, name: it.name, fridge: fridgeOf(it), d, after, k };
   const by = actor();
   if (by) e.by = by;
-  const mk = monthKey(e.t);
-  (K().logs[mk] = K().logs[mk] || []).push(e);
-  saveKitchenLog(mk);
+  addKitchenEvent(e);
   const undo = () => {
     const cur = K().items[id];
-    if (cur) saveKitchenDoc('items', id, { ...cur, qty: Math.max(0, cur.qty - d) });
-    K().logs[mk] = (K().logs[mk] || []).filter(x => x.id !== e.id);
-    saveKitchenLog(mk);
+    if (cur) {
+      const back = Math.max(0, cur.qty - d);
+      bumpKitchenItem({ ...cur, qty: back, upd: Date.now() }, back - cur.qty);
+    }
+    removeKitchenEvent(e);
   };
   return { item: it, d, after, undo };
 }

@@ -2,7 +2,7 @@
 // С итерации 15 в копии есть и кухня (поле kitchen). В старых копиях его нет — тогда кухню не трогаем.
 import { state } from '../../core/state.js';
 import { pad } from '../../core/utils.js';
-import { saveItem, deleteItem, saveLog, saveKitchenDoc, saveKitchenLog } from '../../core/storage.js';
+import { saveItem, deleteItem, saveLocal, saveKitchenLocal, uploadEvents, saveKitchenDoc, KITCHEN_COLLS } from '../../core/storage.js';
 
 export const backupText = () =>
   JSON.stringify({ app: 'snack-stock', v: 1, at: new Date().toISOString(), items: state.items, logs: state.logs, kitchen: state.kitchen });
@@ -17,7 +17,8 @@ export function restoreBackup(txt) {
   for (const id of Object.keys(state.items)) if (!s.items[id]) deleteItem(id);
   for (const it of Object.values(s.items)) if (it && it.id && it.name) saveItem({ ...it, qty: Math.max(0, +it.qty || 0) });
   state.logs = s.logs || {};
-  for (const mk of Object.keys(state.logs)) saveLog(mk);
+  saveLocal();
+  uploadEvents(state.logs); // в облако — каждое событие копии отдельным документом
   if (s.kitchen && typeof s.kitchen.items === 'object') restoreKitchen(s.kitchen);
   return Object.keys(s.items).length;
 }
@@ -29,5 +30,6 @@ function restoreKitchen(k) {
     for (const x of Object.values(next)) if (x && x.id && x.name) saveKitchenDoc(part, x.id, part === 'items' ? { ...x, qty: Math.max(0, +x.qty || 0) } : x);
   }
   state.kitchen.logs = k.logs || {};
-  for (const mk of Object.keys(state.kitchen.logs)) saveKitchenLog(mk);
+  saveKitchenLocal();
+  uploadEvents(state.kitchen.logs, KITCHEN_COLLS.logs);
 }

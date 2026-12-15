@@ -28,7 +28,11 @@ service cloud.firestore {
         allow read: if canRead(wsId);
         allow write: if canWrite(wsId);
       }
-      match /log/{month} {
+      match /log/{month} {          // старая история (до итерации 24): месяц = { entries }. Только для переноса
+        allow read: if canRead(wsId);
+        allow write: if canWrite(wsId);
+      }
+      match /events/{eventId} {     // история склада с итерации 24: одно событие = один документ
         allow read: if canRead(wsId);
         allow write: if canWrite(wsId);
       }
@@ -42,6 +46,10 @@ service cloud.firestore {
         allow write: if canWrite(wsId);
       }
       match /klog/{month} {
+        allow read: if canRead(wsId);
+        allow write: if canWrite(wsId);
+      }
+      match /kevents/{eventId} {    // история кухни с итерации 24
         allow read: if canRead(wsId);
         allow write: if canWrite(wsId);
       }

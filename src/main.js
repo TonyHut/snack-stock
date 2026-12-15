@@ -2,8 +2,10 @@
 // Здесь только «проводка» — никакой бизнес-логики.
 import { $ } from './core/utils.js';
 import { state } from './core/state.js';
-import { initStorage, initKitchenStorage, attachCloud, saveLocal, saveLog, saveKitchenLocal, KITCHEN_COLLS } from './core/storage.js';
-import { KITCHEN_KEY } from './core/config.js';
+import { initStorage, initKitchenStorage, attachCloud, saveLocal, saveKitchenLocal, uploadEvents, STOCK_COLLS, KITCHEN_COLLS } from './core/storage.js';
+import { KITCHEN_KEY, HISTORY_SYNC_DAYS } from './core/config.js';
+import { historySince, mergeEvents, missingEntries, addEntries } from './modules/history/sync.js';
+import { isDone, markDone } from './providers/storage/flags.js';
 import { createLocalStorage } from './providers/storage/local.js';
 import { createMemoryStorage } from './providers/storage/memory.js';
 import { DEMO } from './core/demo.js';
@@ -124,24 +126,23 @@ const onCloudError = (kind, e) => {
 
 let cloud = null;
 
-// Подключить облако: все изменения пишутся туда, изменения из облака приходят сюда
-function startSync(c, mode) {
+// Подключить облако: все изменения пишутся туда, изменения из облака приходят сюда.
+// wsKey — чьё это облако (uid вошедшего или 'claude'): нужно, чтобы перенос истории был один раз на склад.
+function startSync(c, mode, wsKey) {
   cloud = c;
   attachCloud(c);
   state.mode = mode;
-  c.watch({
-    onSlow: () => showWarn('Cloud data can\'t be reached yet. Showing what is saved on this phone.'),
-    onOnline: () => showWarn(''),
-    onFail: () => { state.mode = 'local'; showWarn('Cloud saving is off for now; changes stay on this phone.'); render(); },
-    hasLocalItems: () => Object.keys(state.items).length > 0,
-    uploadAll: () => {
-      for (const it of Object.values(state.items)) c.put('items/' + it.id, it);
-      for (const mk of Object.keys(state.logs)) saveLog(mk);
-    },
-    onItems: items => { state.items = items; saveLocal(); render(); },
-    onLogs: logs => { state.logs = { ...state.logs, ...logs }; saveLocal(); renderHistIfOpen(); },
+  const slow = setTimeout(() => showWarn('Cloud data can\'t be reached yet. Showing what is saved on this phone.'), 10000);
+  c.listen(STOCK_COLLS.items, {
+    kind: 'docs',
+    onServer: () => { clearTimeout(slow); showWarn(''); },
+    hasLocal: () => Object.keys(state.items).length > 0,
+    uploadLocal: () => { for (const it of Object.values(state.items)) c.put(STOCK_COLLS.items + '/' + it.id, it); },
+    onData: items => { state.items = items; saveLocal(); render(); },
+    onFail: () => { clearTimeout(slow); state.mode = 'local'; showWarn('Cloud saving is off for now; changes stay on this phone.'); render(); },
   });
-  // Кухня: те же правила, свои коллекции (kitchen, fridges, klog). Ошибка чтения кухни склад не ломает.
+  syncHistory(c, wsKey, STOCK_COLLS, () => state.logs, logs => { state.logs = logs; saveLocal(); });
+  // Кухня: те же правила, свои коллекции. Ошибка чтения кухни склад не ломает.
   const K = state.kitchen;
   const kDocs = part => ({
     kind: 'docs',
@@ -150,13 +151,32 @@ function startSync(c, mode) {
     onData: data => { K[part] = data; saveKitchenLocal(); render(); },
   });
   c.listen(KITCHEN_COLLS.fridges, kDocs('fridges'));
-  c.listen(KITCHEN_COLLS.items, {
-    ...kDocs('items'),
-    // заливаем и историю кухни вместе с продуктами (как uploadAll у склада)
-    uploadLocal: () => { kDocs('items').uploadLocal(); for (const mk of Object.keys(K.logs)) c.put(KITCHEN_COLLS.logs + '/' + mk, { entries: K.logs[mk] }); },
-  });
-  c.listen(KITCHEN_COLLS.logs, { kind: 'log', onData: logs => { K.logs = { ...K.logs, ...logs }; saveKitchenLocal(); renderHistIfOpen(); } });
+  c.listen(KITCHEN_COLLS.items, kDocs('items'));
+  syncHistory(c, wsKey, KITCHEN_COLLS, () => state.kitchen.logs, logs => { state.kitchen.logs = logs; saveKitchenLocal(); });
   render();
+}
+
+// История (итерация 24): каждое событие — отдельный документ в облаке.
+// 1) Один раз на этом телефоне для этого склада — перенос: всё, что есть на телефоне, и старая облачная история
+//    (документы «месяц = список») -> отдельные события. Повтор безопасен: id события = id документа.
+// 2) Дальше слушаем события за последние HISTORY_SYNC_DAYS дней и собираем из них историю телефона.
+function syncHistory(c, wsKey, colls, get, set) {
+  const flag = colls.logs + '.' + wsKey;
+  if (!isDone(flag)) {
+    uploadEvents(get(), colls.logs);
+    const stop = c.listen(colls.legacy, {
+      kind: 'log',
+      onData: (legacy, { server }) => {
+        if (!server) return; // ждём ответа сервера, а не кэша телефона
+        stop();
+        const add = missingEntries(get(), legacy);
+        if (add.length) { set(addEntries(get(), add)); uploadEvents({ add }, colls.logs); renderHistIfOpen(); }
+        markDone(flag);
+      },
+    });
+  }
+  const since = historySince(HISTORY_SYNC_DAYS);
+  c.listen(colls.logs, { kind: 'event', since, onData: events => { set(mergeEvents(get(), events, since)); renderHistIfOpen(); } });
 }
 
 function stopSync() {
@@ -170,7 +190,7 @@ function stopSync() {
 (async () => {
   if (DEMO) return; // в демо никакого облака и входа: ничего не уходит в базу
   const claudeCloud = await connectClaudeCloud({ onError: onCloudError });
-  if (claudeCloud) { startSync(claudeCloud, 'claude'); return; }
+  if (claudeCloud) { startSync(claudeCloud, 'claude', 'claude'); return; }
   showWarn('');
   if (!isFirebaseConfigured()) return;
   getFirebase();
@@ -180,7 +200,7 @@ function stopSync() {
     state.authReady = true;
     if (user) {
       try {
-        startSync(await connectFirebaseCloud(user, { onError: onCloudError }), 'firebase');
+        startSync(await connectFirebaseCloud(user, { onError: onCloudError }), 'firebase', user.uid);
         journal.attachCloud(createFirestoreErrorLog(user)); // ошибки этого телефона -> в базу (и те, что были до входа)
       }
       catch (e) { report(e, { code: 'ERR-SYNC-02', quiet: true }); showWarn('Could not open your online stock. Changes stay on this phone for now.'); }

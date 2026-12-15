@@ -2,10 +2,10 @@
 // Структура (заранее под роли и нескольких пользователей):
 //   workspaces/{wsId}                 склад: { name, owner, members: { uid: 'owner'|'editor'|'viewer' } }
 //   workspaces/{wsId}/items/{itemId}  товар (тот же формат, что в localStorage)
-//   workspaces/{wsId}/log/{YYYY-MM}   { entries: [...] } история за месяц
+//   workspaces/{wsId}/events/{id}     событие истории (с итерации 24; раньше log/{YYYY-MM} = { entries } за месяц)
 // Пока у каждого пользователя один личный склад: wsId = его uid.
 // Кто что может читать/менять, проверяет сама база: см. firestore.rules.
-import { doc, getDoc, setDoc, deleteDoc, collection, onSnapshot, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, onSnapshot, increment, serverTimestamp } from 'firebase/firestore';
 import { getFirebase } from './app.js';
 import { createCloudSync } from '../storage/cloud-sync.js';
 
@@ -26,10 +26,22 @@ export async function connectFirebaseCloud(user, { onError }) {
   const adapter = {
     doc: path => {
       const ref = doc(db, ...base, ...path.split('/'));
-      return { set: data => setDoc(ref, data), delete: () => deleteDoc(ref) };
+      return {
+        set: data => setDoc(ref, data),
+        delete: () => deleteDoc(ref),
+        // Только эти поля; inc — «прибавь» на сервере (increment): правки двух людей складываются, а не затирают друг друга
+        patch: (fields, inc) => updateDoc(ref, {
+          ...fields,
+          ...Object.fromEntries(Object.entries(inc || {}).map(([k, v]) => [k, increment(v)])),
+        }),
+      };
     },
-    collection: name => ({
-      onSnapshot: (next, err) => onSnapshot(collection(db, ...base, name), { includeMetadataChanges: true }, next, err),
+    collection: (name, o = {}) => ({
+      onSnapshot: (next, err) => {
+        const coll = collection(db, ...base, name);
+        const q = o.since ? query(coll, where('t', '>=', o.since)) : coll; // только свежая история
+        return onSnapshot(q, { includeMetadataChanges: true }, next, err);
+      },
     }),
   };
   return createCloudSync(adapter, onError);
