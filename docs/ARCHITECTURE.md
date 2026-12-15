@@ -61,7 +61,7 @@ src/
 vendor/                сторонние библиотеки как есть (не редактировать)
   ort/                 ONNX Runtime Web 1.30.0 + модель u2netp (base64)
   zx/                  zxing-wasm reader
-assets/demo/           фото товаров для демо (Open Food Facts), при сборке → dist/demo/; источник — README.md в папке
+assets/demo/           фото товаров для демо (Open Food Facts, PNG без фона), при сборке → dist/demo/; источник — README.md в папке
 scripts/build.mjs      сборка → dist/
 scripts/serve.mjs      локальный сервер для dist/
 firestore.rules        правила доступа к базе (публикуются вручную в Firebase Console)

@@ -11,7 +11,7 @@ const STOCK = [
   ['Coca-Cola 0.5L', 'Drink', 36, 'coca-cola'], ['Fanta Orange 0.5L', 'Drink', 18, 'fanta'],
   ['Evian 0.5L', 'Drink', 42, 'evian'], ['S.Pellegrino 1L', 'Drink', 8, 'pellegrino'],
   ['Red Bull 250ml', 'Drink', 24, 'red-bull'], ['Monster Energy 500ml', 'Drink', 4, 'monster'],
-  ['Snickers 50g', 'Snack', 30, 'snickers'], ['Twix 50g', 'Snack', 12, 'twix'], ['Mars 51g', 'Snack', 6, 'mars'],
+  ['Snickers 50g', 'Snack', 30, 'snickers'], ['Mars 51g', 'Snack', 6, 'mars'],
   ['Lay\'s Nature 155g', 'Snack', 15, 'lays'], ['Pringles Original', 'Snack', 0, 'pringles'],
   ['Oreo Original', 'Snack', 9, 'oreo'], ['Kinder Surprise', 'Snack', 20, 'kinder'],
 ];
@@ -21,8 +21,8 @@ const KITCHEN = [
   ['Badoit 1L', 'f1', 6, 'badoit'],
   ['Ristorante Mozzarella', 'f2', 3, 'pizza-mozzarella'], ['Ristorante Speciale', 'f2', 1, 'pizza-speciale'],
 ];
-// Фото заранее вписаны в белую рамку 4:3 (как карточка), поэтому бутылки не обрезаются
-const photo = key => `demo/${key}.jpg`;
+// Фото уже без фона (PNG с прозрачностью, как после «Clean» в приложении), поэтому cut: true
+const photo = key => `demo/${key}.png`;
 
 // Пара событий истории за последние дни. byName — у кухни видно, кто изменил.
 function history(items, now, kitchen) {
@@ -43,7 +43,7 @@ export function sampleStock(now = Date.now()) {
   const items = {};
   STOCK.forEach(([name, cat, qty, pic], i) => {
     const id = 'demo-s' + i;
-    items[id] = { id, name, cat, qty, icon: guess(name).icon, photo: photo(pic), created: now - 30 * DAY };
+    items[id] = { id, name, cat, qty, icon: guess(name).icon, photo: photo(pic), cut: true, created: now - 30 * DAY };
   });
   return { items, logs: history(items, now, false) };
 }
@@ -56,7 +56,7 @@ export function sampleKitchen(now = Date.now()) {
   const items = {};
   KITCHEN.forEach(([name, fridge, qty, pic], i) => {
     const id = 'demo-k' + i;
-    items[id] = { id, name, fridge, qty, icon: guess(name).icon, photo: photo(pic), created: now - 20 * DAY };
+    items[id] = { id, name, fridge, qty, icon: guess(name).icon, photo: photo(pic), cut: true, created: now - 20 * DAY };
   });
   return { fridges, items, logs: history(items, now, true) };
 }
