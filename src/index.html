@@ -8,7 +8,7 @@
 <title>Snack Stock</title>
 <meta name="claude:search" content="A phone-first stockroom tracker for a snack and drink vending machine. Add items with a small photo, log deliveries that arrived and stock taken to the machine, see what is running low, and send a shopping list to WhatsApp. Looks like a vending machine panel in olive green with sage and lemon buttons. Also called an inventory app, stock counter or warehouse log.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles/app.css">
 </head>
 <body>
@@ -66,6 +66,11 @@
   <section id="v-more" class="hide">
     <h2 class="sec">Items and backup</h2>
     <div class="card hide" id="acct"></div>
+    <div class="card">
+      <h3 style="margin:0 0 6px">Look</h3>
+      <div class="ths" id="themes"></div>
+      <p class="note">Only changes how the app looks on this phone. Your items stay the same.</p>
+    </div>
     <div class="card">
       <div class="acts"><button class="btn" data-act="add">Add item</button><button class="btn ghost" data-act="bulk">Add many at once</button></div>
     </div>

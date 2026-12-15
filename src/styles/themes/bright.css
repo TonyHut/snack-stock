@@ -1,0 +1,37 @@
+/* Тема «Bright»: конфетный автомат. Фиолетовая шапка, жёлтые клавиши, коралловая главная кнопка,
+   толстые тёмные рамки и «жёсткая» тень со сдвигом — карточки как наклейки. Шрифт Bricolage Grotesque. */
+:root[data-skin=bright]{--bg:light-dark(#FFF4E6,#17131F);--card:light-dark(#FFFFFF,#251F31);--ink:light-dark(#1B1B1F,#FFF4E6);--mut:light-dark(#6A5F73,#BDB2C9);--line:light-dark(#1B1B1F,#07060A);--blue:#6C4CF5;--blue2:light-dark(#6C4CF5,#A893FF);--yel:#FFD23F;--soft:light-dark(#FFE8D1,#1E1828);--red:light-dark(#D7262B,#FF7A7E);--redbg:light-dark(#FFE1E1,#3A1620);--green:light-dark(#0E8A5F,#3BCEAC);
+  --top:#6C4CF5;--top-ink:#FFFFFF;--on-yel:#1B1B1F;--btn:#FF5A36;--on-btn:#1B1B1F;--sel:light-dark(#FFF1B8,#3A3020);--toast-act:#FFD23F;--pic1:light-dark(#FFFFFF,#3A3150);--pic2:light-dark(#FFE3C7,#241C33);--font:'Bricolage Grotesque',Archivo,system-ui,sans-serif;--pop:3px 3px 0 var(--line)}
+[data-skin=bright] .top{border-bottom:3px solid #1B1B1F;border-radius:0 0 26px 26px;background:radial-gradient(circle at 92% -20%,#FF5A36 0 70px,transparent 71px),radial-gradient(circle at 6% 130%,#3BCEAC 0 46px,transparent 47px),#6C4CF5}
+[data-skin=bright] .top h1{font-size:36px;letter-spacing:-1px;text-shadow:3px 3px 0 #1B1B1F}
+[data-skin=bright] .sum .low b{background:var(--yel);color:#1B1B1F;border:2px solid #1B1B1F}
+[data-skin=bright] .me .dot{border-color:#6C4CF5}
+[data-skin=bright] :is(.gc,.card,.search,.btn,.scan,.evs,.ords,.rlist,.hint,.chip,.ophotos img){border:2px solid var(--line);box-shadow:var(--pop)}
+[data-skin=bright] .hint{border-style:solid}
+[data-skin=bright] .gc{border-radius:16px;padding:6px}
+[data-skin=bright] .gc:nth-child(4n+1) .pic{--pic2:light-dark(#FFE3C7,#3A2420)}
+[data-skin=bright] .gc:nth-child(4n+2) .pic{--pic2:light-dark(#D9F7EE,#1B3330)}
+[data-skin=bright] .gc:nth-child(4n+3) .pic{--pic2:light-dark(#E7E0FF,#2A2348)}
+[data-skin=bright] .gc:nth-child(4n) .pic{--pic2:light-dark(#FFF1B8,#3A3020)}
+[data-skin=bright] .gc.low{background:var(--redbg);box-shadow:3px 3px 0 var(--red)}
+[data-skin=bright] .gc .q{background:var(--yel);color:#1B1B1F;border:2px solid #1B1B1F;border-radius:9px;padding:0 7px;line-height:1.25}
+[data-skin=bright] .gc.low .q{background:var(--red);color:#fff}
+[data-skin=bright] .grp{font-size:24px;letter-spacing:-.5px;display:flex;align-items:center;gap:10px}
+[data-skin=bright] .grp::before{content:'';width:14px;height:14px;background:#FF5A36;border:2px solid var(--line);border-radius:4px;transform:rotate(14deg);flex:none}
+[data-skin=bright] .grid ~ .grp::before{background:#3BCEAC}
+[data-skin=bright] .chip{height:38px;font-weight:800}
+[data-skin=bright] .chip.on{background:var(--yel);color:#1B1B1F;border-color:var(--line)}
+[data-skin=bright] .scan{height:60px;font-size:19px;border-radius:18px}
+[data-skin=bright] .btn{border-radius:14px}
+[data-skin=bright] .btn.ghost{background:var(--card)}
+[data-skin=bright] .btn.blue{background:var(--blue2);color:#fff}
+[data-skin=bright] :is(.btn,.scan,.chip):active:not(:disabled){transform:translate(2px,2px);box-shadow:1px 1px 0 var(--line)}
+[data-skin=bright] .pm{border:2px solid var(--line)}
+[data-skin=bright] .taps button{border:2px solid var(--line);box-shadow:var(--pop)}
+[data-skin=bright] .fab{background:#FF5A36;border-radius:20px;box-shadow:4px 4px 0 var(--line)}
+[data-skin=bright] .tabs{left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));padding-bottom:0;border:2px solid var(--line);border-radius:22px;box-shadow:var(--pop)}
+[data-skin=bright] .tabs button.on svg{background:var(--yel);outline:2px solid var(--line)}
+[data-skin=bright] body{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+[data-skin=bright] .sheet{border:2px solid var(--line);border-bottom:0;border-radius:26px 26px 0 0}
+[data-skin=bright] .sheet-bg{background:rgba(40,20,80,.45)}
+[data-skin=bright] .toast{border:2px solid #1B1B1F;box-shadow:var(--pop)}

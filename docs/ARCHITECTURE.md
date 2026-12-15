@@ -34,16 +34,19 @@ src/
     scanner/           чтение штрихкода (zxing WASM, ленивая загрузка)
     photo/             удаление фона (onnxruntime + u2netp), уменьшение фото
     fx/                физика конфетти (частицы, гравитация) — только числа, без DOM
+    theme/             список тем (id, название, цвет статус-бара, цвета конфетти) и выбранная тема (snackstock.theme)
   ui/                  всё, что трогает DOM
     render.js          перерисовка шапки и открытой вкладки, переключение вкладок
     actions.js         действие «изменить остаток» = модуль + перерисовка + toast с Undo
     sheet.js toast.js pic.js clipboard.js   общие UI-кусочки; sheet.js: onSheetRefresh — открытая шторка обновляется при render()
     fx.js              анимации: прыжок цифры (все элементы с data-qty="<id>"), конфетти (canvas), волна карточек; уважает prefers-reduced-motion
     updater.js         автообновление: при открытии и возврате на экран; если человек что-то вводит — кнопка Update
+    theme.js           применяет тему: <html data-skin="…"> + meta theme-color; карточка выбора темы в More
     account-badge.js   значок аккаунта в шапке: буква email + точка онлайн/офлайн, ведёт в More
     views/             вкладки: stock, order, history, more (+ account — карточка входа в More)
     sheets/            шторки: move (шторка товара: быстрые −/+ и счётчик), count, item, bulk, barcode, restock (Take to machine)
-  styles/app.css
+  styles/app.css       общий CSS; все цвета — переменные (--bg, --ink, --yel, --top, --btn…), это тема Classic
+  styles/themes/*.css  остальные темы: меняют переменные и немного формы под :root[data-skin=<id>]
   index.html           разметка; при сборке сюда вклеиваются CSS и JS
 vendor/                сторонние библиотеки как есть (не редактировать)
   ort/                 ONNX Runtime Web 1.30.0 + модель u2netp (base64)
@@ -66,6 +69,7 @@ localStorage, ключ `snackstock.v1`: `{ items, logs }`.
 - `items[id] = { id, name, cat, qty, icon, photo (data URL), cut (bool), barcode, created, upd }`
 - `logs['YYYY-MM'] = [{ id, t, item, name, d (+/-), after, k: 'in'|'out'|'count', machine? }]`
   `machine` (с итерации 7) — id автомата из `MACHINES` в config.js; есть у каждого `out`. У старых записей его нет.
+- `snackstock.theme` (отдельный ключ, только телефон) — id выбранной темы: `classic` | `bright` | `minimal`.
 - `snackstock.run` (отдельный ключ, только телефон) — незавершённая загрузка автомата `{ machine, lines: { itemId: n } }`.
 Облако Claude: документы `items/<id>` и `log/<YYYY-MM>` = `{ entries: [...] }`.
 Backup: `{ app: 'snack-stock', v: 1, at, items, logs }`.
@@ -102,6 +106,7 @@ workspaces/{wsId}/log/{YYYY-MM}   { entries: [...] }
 
 ## Сборка
 esbuild собирает `src/main.js` со всеми import-ами в один IIFE-скрипт и вклеивает его и CSS
+(`app.css` + все файлы `styles/themes/*.css` подряд)
 в `index.html`. WASM-библиотеки (~20 МБ) не вклеиваются, а копируются рядом: `dist/ort/`, `dist/zx/`,
 и грузятся только когда нужны (первое сканирование / первое фото).
 
