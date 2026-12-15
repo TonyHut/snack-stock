@@ -204,3 +204,10 @@ record ScanResult(String code, String why) {}
 ScanResult r = readBarcode(file);
 if (r instanceof ScanResult(String code, String why) && code.isEmpty()) showReason(why);
 ```
+
+## Итерация 23 — JSON
+В Java JSON читают библиотекой (Jackson) прямо в record:
+```java
+record Manifest(String name, String start_url, String display) {}
+Manifest m = new ObjectMapper().readValue(new File("manifest.webmanifest"), Manifest.class);
+```

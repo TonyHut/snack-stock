@@ -73,9 +73,11 @@ src/
   styles/app.css       общий CSS; все цвета — переменные (--bg, --ink, --yel, --top, --btn…), это тема Classic
   styles/themes/*.css  остальные темы: меняют переменные и немного формы под :root[data-skin=<id>]
   index.html           разметка; при сборке сюда вклеиваются CSS и JS
+  manifest.webmanifest «паспорт» приложения для установки на экран (имя, иконки, display: standalone), копируется в dist/
 vendor/                сторонние библиотеки как есть (не редактировать)
   ort/                 ONNX Runtime Web 1.30.0 + модель u2netp (base64)
   zx/                  zxing-wasm reader
+assets/icons/         иконка приложения: icon.svg (исходник) + PNG 180/192/512 (сделаны из SVG; поменял SVG — пересними PNG)
 assets/demo/           фото товаров для демо (Open Food Facts, PNG без фона), при сборке → dist/demo/; источник — README.md в папке
 scripts/build.mjs      сборка → dist/
 scripts/errmap.mjs     из source map делает dist/errmap.json (сжатый код -> файл:строка)
@@ -176,6 +178,12 @@ esbuild собирает `src/main.js` со всеми import-ами в один
 (`app.css` + все файлы `styles/themes/*.css` подряд)
 в `index.html`. WASM-библиотеки (~20 МБ) не вклеиваются, а копируются рядом: `dist/ort/`, `dist/zx/`,
 и грузятся только когда нужны (первое сканирование / первое фото).
+
+## Установка как приложение (итерация 23)
+Chrome показывает «Установить», если у сайта есть манифест (`src/manifest.webmanifest`: имя, `start_url`, `display`,
+иконки 192 и 512) и он открыт по HTTPS. Service worker не нужен (Chrome убрал это требование), и мы его специально
+не добавляем: он кэширует файлы и мешал бы нашему автообновлению. iPhone манифест для установки не использует:
+там Share → «На экран Домой», иконка — `apple-touch-icon` (180 px).
 
 ## Версии и обновление
 `scripts/build.mjs` ставит номер версии (в CI — короткий хэш коммита) в код (`APP_VERSION`) и в `dist/version.json`.

@@ -53,5 +53,8 @@ await writeFile(`${OUT}/errmap.json`, JSON.stringify({ ver: VERSION, ...makeErrM
 await cp('vendor/ort', `${OUT}/ort`, { recursive: true });
 await cp('vendor/zx', `${OUT}/zx`, { recursive: true });
 await cp('assets/demo', `${OUT}/demo`, { recursive: true }); // фото товаров для демо-режима (?demo)
+// Установка как приложение (итерация 23): манифест + иконки. Без них Chrome пишет «Это приложение нельзя установить».
+await cp('src/manifest.webmanifest', `${OUT}/manifest.webmanifest`);
+await cp('assets/icons', `${OUT}/icons`, { recursive: true });
 
 console.log(`Версия ${VERSION}. Готово: ${OUT}/index.html (${(html.length / 1024).toFixed(1)} KB) + ${OUT}/ort/ + ${OUT}/zx/ + ${OUT}/demo/`);
