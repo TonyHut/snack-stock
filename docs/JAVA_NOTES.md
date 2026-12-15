@@ -196,3 +196,11 @@ void report(ErrorRecord rec) { for (var fn : List.copyOf(subs)) fn.accept(rec); 
 ```java
 sendButton.setEnabled(count > 0);   // как наш setEnabled($('waBtn'), count > 0)
 ```
+
+## Итерация 22 — вернуть два значения
+В Java нет деструктуризации объекта, зато есть `record` (и с Java 21 — разбор record в `instanceof`/`switch`):
+```java
+record ScanResult(String code, String why) {}
+ScanResult r = readBarcode(file);
+if (r instanceof ScanResult(String code, String why) && code.isEmpty()) showReason(why);
+```

@@ -28,6 +28,7 @@ src/
     platform/download.js    сохранить файл (Claude downloads или обычное скачивание)
     platform/network.js     есть ли интернет (события online/offline)
     platform/updates.js     есть ли на сайте новая версия (version.json в обход кэша)
+    platform/camera.js      камера: разрешение сайта (permissions.query), запрос доступа (getUserMedia), встроенный браузер мессенджера
     platform/share.js       «Поделиться» файлами (Web Share API), запасной вариант — скачать
     platform/global-errors.js  ловушка непойманных ошибок: window 'error' и 'unhandledrejection'
     platform/errmap.js      скачать dist/errmap.json (один раз, только когда случилась ошибка)
@@ -42,7 +43,8 @@ src/
     backup/            JSON-копия и восстановление
     machines/          список автоматов и автомат по умолчанию (пока один, из config.js)
     restock/           «загрузка автомата»: список что беру (сохраняется в snackstock.run), списать всё разом с Undo
-    scanner/           чтение штрихкода (zxing WASM, ленивая загрузка)
+    scanner/           чтение штрихкода (zxing WASM, ленивая загрузка); readBarcode -> { code, why }, каждая неудача
+                       пишется в журнал ошибок (ERR-SCAN-01..04: не прочитал / не загрузилась библиотека / не открылось фото / не нашёл)
     photo/             удаление фона (onnxruntime + u2netp), уменьшение фото
     fx/                физика конфетти (частицы, гравитация) — только числа, без DOM
     kitchen/           кухня: холодильники, продукты в них, +/− с историей (кто изменил — поле by) и Undo, заказ по умолчанию
@@ -64,6 +66,8 @@ src/
     views/             вкладки: stock, kitchen, order, history (переключатель Stock / Kitchen), more (+ account — карточка входа в More,
                        errors — карточка Errors в More)
     sheets/            шторки: move (шторка товара: быстрые −/+ и счётчик), count, item, bulk, barcode, restock (Take to machine);
+                       camera-help (шторка «камера не открылась»: мессенджер, Allow camera, где включить, ввести цифры;
+                       guardScan — сторож кнопки Scan: запрещено -> сразу шторка; камера не открылась за 1,5 с -> запрос доступа);
                        кухня: kitchen-move (продукт: −/+, Bought/Used, точное количество), kitchen-item (новый/правка),
                        kitchen-order (список закупки: текст или фото-коллажи), kitchen-scan, fridge (добавить/переименовать/удалить)
   styles/app.css       общий CSS; все цвета — переменные (--bg, --ink, --yel, --top, --btn…), это тема Classic
@@ -130,6 +134,10 @@ workspaces/{wsId}/errors/{id}     ошибка { id, t, code, msg, tech, stack, 
 - Непойманные ошибки ловит `providers/platform/global-errors.js` (коды `ERR-JS-01`, `ERR-JS-02`).
   Известные места сообщают сами: `report(e, { code: 'ERR-SAVE-01' })`. Новый код — добавь в `CODES` в `core/errors.js`
   (код + простой текст) и ставь его рядом с местом ошибки, чтобы находился поиском.
+- Камера: кнопка Scan — это `<input type="file" capture>`, камеру открывает сам браузер. Если он её не открыл,
+  наш код об этом не узнаёт (события нет). Поэтому `guardScan` смотрит: если страница за 1,5 с не ушла в фон
+  (нет `blur` / `visibilitychange`), камера не открылась (`ERR-CAM-04`) -> сами просим доступ (`getUserMedia`),
+  отказ — `ERR-CAM-01`, нет камеры — `ERR-CAM-03`; известный запрет — `ERR-CAM-02`. Полоска `#inAppBar` — для мессенджеров.
 - `quiet: true` — только в журнал, без попапа (когда на экране и так понятно, что не вышло).
 - Одна и та же ошибка не повторяется чаще раза в 10 с; в базу — не больше 20 записей за запуск.
 - Место в коде: в браузере работает один сжатый скрипт. `scripts/build.mjs` берёт source map от esbuild и

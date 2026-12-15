@@ -12,7 +12,14 @@ export const CODES = {
   'ERR-SAVE-02': 'Cloud storage is full. Delete old items or history.',    // cloud-sync: квота
   'ERR-SYNC-01': 'Could not load data from the cloud.',          // cloud-sync: чтение (onSnapshot) упало
   'ERR-SYNC-02': 'Could not open your online stock.',            // main.js: connectFirebaseCloud упал
-  'ERR-SCAN-01': 'The barcode reader failed.',                   // scanner/barcode.js
+  'ERR-SCAN-01': 'The barcode reader failed.',                   // scanner/barcode.js: ошибка при чтении
+  'ERR-SCAN-02': 'The barcode reader did not load.',             // scanner/barcode.js: zxing не скачался (часто — нет интернета)
+  'ERR-SCAN-03': 'The photo could not be opened.',               // scanner/barcode.js: браузер не открыл файл фото
+  'ERR-SCAN-04': 'No barcode found on the photo.',               // scanner/barcode.js: прочитали, но штрихкода не нашли
+  'ERR-CAM-01': 'The camera is blocked for this site.',         // ui/sheets/camera-help.js: человек отказал в доступе
+  'ERR-CAM-02': 'Scan tapped, but the camera is blocked.',       // ui/sheets/camera-help.js: guardScan
+  'ERR-CAM-03': 'The camera did not start.',                     // ui/sheets/camera-help.js: нет камеры / браузер не умеет
+  'ERR-CAM-04': 'Scan tapped, but the camera did not open.',     // ui/sheets/camera-help.js: watchCameraOpened
   'ERR-PHOTO-01': 'Background removal failed.',                  // ui/photo-field.js
 };
 
