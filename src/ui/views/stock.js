@@ -8,11 +8,10 @@ import { picHtml } from '../pic.js';
 const card = it => `<div class="gc${isLow(it) ? ' low' : ''}">
       <button class="gp" data-open="${esc(it.id)}" aria-label="${esc(it.name)}">${picHtml(it)}</button>
       <button class="gn" data-open="${esc(it.id)}">${esc(it.name)}</button>
-      <div class="gs">${isLow(it) ? (it.qty ? 'Running low' : 'Out of stock') : ''}</div>
-      <div class="ctl"><button class="pm" data-dq="${esc(it.id)}" data-d="-1" aria-label="Take one">−</button><button class="q" data-open="${esc(it.id)}">${esc(it.qty)}</button><button class="pm add" data-dq="${esc(it.id)}" data-d="1" aria-label="Add one">+</button></div>
+      <div class="gf"><span class="gs">${isLow(it) ? (it.qty ? 'Low' : 'Out') : ''}</span><button class="q" data-open="${esc(it.id)}" data-qty="${esc(it.id)}">${esc(it.qty)}</button></div>
     </div>`;
 
-// Порядок «больше → меньше» запоминается: пока жмёшь −/+, карточка не уезжает из-под пальца.
+// Порядок «больше → меньше» запоминается: пока меняешь количество в шторке товара, карточка не уезжает.
 // Список пересортировывается, когда открываешь вкладку Stock, меняешь фильтр или ищешь.
 let frozen = {}; // id -> количество на момент сортировки
 export function resortStock() { frozen = {}; }

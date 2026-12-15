@@ -35,12 +35,12 @@ src/
   ui/                  всё, что трогает DOM
     render.js          перерисовка шапки и открытой вкладки, переключение вкладок
     actions.js         действие «изменить остаток» = модуль + перерисовка + toast с Undo
-    sheet.js toast.js pic.js clipboard.js   общие UI-кусочки
-    fx.js              анимации: пружинка −/+, прыжок цифры, конфетти (canvas), волна карточек; уважает prefers-reduced-motion
+    sheet.js toast.js pic.js clipboard.js   общие UI-кусочки; sheet.js: onSheetRefresh — открытая шторка обновляется при render()
+    fx.js              анимации: прыжок цифры (все элементы с data-qty="<id>"), конфетти (canvas), волна карточек; уважает prefers-reduced-motion
     updater.js         автообновление: при открытии и возврате на экран; если человек что-то вводит — кнопка Update
     account-badge.js   значок аккаунта в шапке: буква email + точка онлайн/офлайн, ведёт в More
     views/             вкладки: stock, order, history, more (+ account — карточка входа в More)
-    sheets/            шторки: move, count, item, bulk, barcode, restock (Take to machine)
+    sheets/            шторки: move (шторка товара: быстрые −/+ и счётчик), count, item, bulk, barcode, restock (Take to machine)
   styles/app.css
   index.html           разметка; при сборке сюда вклеиваются CSS и JS
 vendor/                сторонние библиотеки как есть (не редактировать)

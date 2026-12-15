@@ -116,3 +116,13 @@ items.sort(Comparator.comparingInt(Item::qty).reversed()
                      .thenComparing(Item::name));
 ```
 `.thenComparing` делает то же, что наш `||`: второе правило только при равенстве первого.
+
+## Итерация 11 — метки на элементах
+Наш `data-qty="<id>"` + `querySelectorAll` в JavaFX — это `node.setUserData(id)` (или `getProperties().put("qty", id)`)
+и поиск по дереву сцены:
+```java
+scene.getRoot().lookupAll(".qty").stream()
+     .filter(n -> id.equals(n.getUserData()))
+     .forEach(n -> bump(n, delta));
+```
+А `onSheetRefresh(fn)` — обычный «слушатель» (`Runnable`), который главный экран вызывает после перерисовки.
