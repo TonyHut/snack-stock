@@ -31,6 +31,26 @@ import { kitchenOrderSheet } from './ui/sheets/kitchen-order.js';
 import { fridgeSheet } from './ui/sheets/fridge.js';
 import { initKitchenScan, newKitchenItem } from './ui/sheets/kitchen-scan.js';
 import { initTheme } from './ui/theme.js';
+import { report } from './core/errors.js';
+import { createJournal } from './modules/errors/journal.js';
+import { createLocalErrorLog } from './providers/errors/local-log.js';
+import { createFirestoreErrorLog } from './providers/errors/firestore-log.js';
+import { catchGlobalErrors } from './providers/platform/global-errors.js';
+import { loadErrMap } from './providers/platform/errmap.js';
+import { CURRENT_VERSION } from './providers/platform/updates.js';
+import { initErrorPopup } from './ui/error-popup.js';
+import { initErrorsView } from './ui/views/errors.js';
+
+// 0) Ошибки — первыми, чтобы поймать всё, что случится дальше.
+// Ядро (core/errors.js) собирает запись -> журнал (место в коде, телефон, облако) и попап.
+// В демо журнал только в памяти и облако не подключается: ничего никуда не пишется.
+const journal = createJournal({
+  local: createLocalErrorLog({ persist: !DEMO }),
+  loadMap: loadErrMap,
+  device: { ua: navigator.userAgent, ver: CURRENT_VERSION },
+  pageUrl: location.href,
+});
+catchGlobalErrors((e, code) => report(e, { code }));
 
 // 1) Данные с телефона — сразу, без ожидания сети
 // Демо (?demo): пример в памяти вместо телефона — провайдеры взаимозаменяемы, остальной код не знает разницы
@@ -48,6 +68,8 @@ if (DEMO) {
 // 2) Обработчики интерфейса
 initTheme(); // тема — первой, чтобы страница сразу была в нужных цветах
 initToast();
+initErrorPopup(journal.locate);
+initErrorsView(journal);
 initSheet();
 initOrderView();
 initMoreView();
@@ -88,9 +110,13 @@ waveIn(); // карточки появляются волной при откр�
 initUpdater(); // новая версия на сайте -> обновиться (важно для иконки на экране «Домой»)
 
 // 3) Облако: внутри артефакта — облако Claude, на сайте — Firebase после входа
-const onCloudError = kind => showWarn(kind === 'quota'
-  ? 'Storage is full: delete old items or history.'
-  : 'Could not save to the cloud just now. It is kept on this phone and will retry on next change.');
+const onCloudError = (kind, e) => {
+  report(e, { code: { write: 'ERR-SAVE-01', quota: 'ERR-SAVE-02', read: 'ERR-SYNC-01' }[kind] });
+  if (kind === 'read') return; // про чтение склада предупреждает onFail ниже
+  showWarn(kind === 'quota'
+    ? 'Storage is full: delete old items or history.'
+    : 'Could not save to the cloud just now. It is kept on this phone and will retry on next change.');
+};
 
 let cloud = null;
 
@@ -133,6 +159,7 @@ function stopSync() {
   if (cloud) cloud.stop();
   cloud = null;
   attachCloud(null);
+  journal.attachCloud(null);
   state.mode = 'local';
 }
 
@@ -148,8 +175,11 @@ function stopSync() {
     state.user = user;
     state.authReady = true;
     if (user) {
-      try { startSync(await connectFirebaseCloud(user, { onError: onCloudError }), 'firebase'); }
-      catch (e) { console.warn(e); showWarn('Could not open your online stock. Changes stay on this phone for now.'); }
+      try {
+        startSync(await connectFirebaseCloud(user, { onError: onCloudError }), 'firebase');
+        journal.attachCloud(createFirestoreErrorLog(user)); // ошибки этого телефона -> в базу (и те, что были до входа)
+      }
+      catch (e) { report(e, { code: 'ERR-SYNC-02', quiet: true }); showWarn('Could not open your online stock. Changes stay on this phone for now.'); }
     }
     render();
   });

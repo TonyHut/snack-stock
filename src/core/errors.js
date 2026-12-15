@@ -1,0 +1,52 @@
+// Ядро ошибок: одна точка, куда приходят ВСЕ ошибки приложения.
+// Само ничего не показывает и никуда не пишет — только собирает запись и раздаёт её подписчикам:
+// UI (попап), журналы (телефон, Firebase; потом можно Sentry). Это паттерн «издатель — подписчики».
+import { state } from './state.js';
+import { uid } from './utils.js';
+
+// Каталог кодов: код -> простой текст для человека. Код ищи по проекту (grep), он стоит рядом с местом ошибки.
+export const CODES = {
+  'ERR-JS-01': 'Something went wrong on this screen.',          // любая непойманная ошибка (window error)
+  'ERR-JS-02': 'Something went wrong in the background.',       // непойманная ошибка в async-коде (Promise)
+  'ERR-SAVE-01': 'Could not save to the cloud. It is kept on this phone.', // cloud-sync: запись не прошла
+  'ERR-SAVE-02': 'Cloud storage is full. Delete old items or history.',    // cloud-sync: квота
+  'ERR-SYNC-01': 'Could not load data from the cloud.',          // cloud-sync: чтение (onSnapshot) упало
+  'ERR-SYNC-02': 'Could not open your online stock.',            // main.js: connectFirebaseCloud упал
+  'ERR-SCAN-01': 'The barcode reader failed.',                   // scanner/barcode.js
+  'ERR-PHOTO-01': 'Background removal failed.',                  // ui/photo-field.js
+};
+
+const subs = [];
+// fn(запись) — вызывается на каждую ошибку. Возвращает функцию отписки.
+export function onReport(fn) { subs.push(fn); return () => subs.splice(subs.indexOf(fn), 1); }
+
+const recent = new Map(); // ключ -> время: одна и та же ошибка чаще раза в 10 секунд не повторяется
+const QUIET_MS = 10000;
+
+// Сообщить об ошибке. err — Error или что угодно; o: { code, msg (простой текст), quiet (без попапа) }
+export function report(err, o = {}) {
+  const e = err instanceof Error ? err : new Error(typeof err === 'string' ? err : safeText(err));
+  const code = o.code || 'ERR-JS-01';
+  const rec = {
+    id: uid(),
+    t: Date.now(),
+    code,
+    msg: o.msg || CODES[code] || CODES['ERR-JS-01'],
+    tech: ((e.name && e.name !== 'Error' ? e.name + ': ' : '') + (e.message || '') + (err && err.code ? ` [${err.code}]` : '')).slice(0, 2000),
+    stack: String(e.stack || '').slice(0, 3000),
+    where: '',             // файл:строка в исходниках — заполнит тот, кто умеет (см. modules/errors/where.js)
+    screen: state.view,
+    user: state.user ? state.user.email : '',
+    uid: state.user ? state.user.uid : '',
+    quiet: !!o.quiet,
+  };
+  const key = code + '|' + rec.tech;
+  if (recent.has(key) && rec.t - recent.get(key) < QUIET_MS) return null;
+  recent.set(key, rec.t);
+  for (const fn of subs.slice()) {
+    try { fn(rec); } catch (x) { console.warn('error subscriber failed', x); } // ошибка в обработчике ошибок — не по кругу
+  }
+  return rec;
+}
+
+function safeText(x) { try { return JSON.stringify(x); } catch (e) { return String(x); } }

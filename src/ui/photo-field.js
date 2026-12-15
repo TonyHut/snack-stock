@@ -1,5 +1,6 @@
 // Поле «фото товара» для шторок: снимок → уменьшить → убрать фон, переключатель Clean / Original.
 // Общее для склада (sheets/item.js) и кухни (sheets/kitchen-item.js). it.photo / it.cut меняются прямо в объекте it.
+import { report } from '../core/errors.js';
 import { $, esc } from '../core/utils.js';
 import { shrink } from '../modules/photo/shrink.js';
 import { cutout, isCutoutReady } from '../modules/photo/cutout.js';
@@ -48,6 +49,7 @@ export function wirePhotoField(p, it, setStatus) {
       setStatus('');
     } catch (err) {
       if (my !== job) return;
+      if (!(err && err.weak)) report(err, { code: 'ERR-PHOTO-01', quiet: true }); // «не нашли товар» — не ошибка
       setStatus(err && err.weak ? 'Could not find the item clearly, so the original photo is kept.' : 'Background removal is not available here, so the original photo is kept.');
     }
   };

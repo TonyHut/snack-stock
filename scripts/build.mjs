@@ -2,6 +2,7 @@
 // Запуск: npm run build
 import { build } from 'esbuild';
 import { readFile, readdir, writeFile, mkdir, cp, rm } from 'node:fs/promises';
+import { makeErrMap } from './errmap.mjs';
 
 const OUT = 'dist';
 
@@ -18,9 +19,12 @@ const js = await build({
   minify: true,
   write: false,
   legalComments: 'none',
+  sourcemap: 'external',   // карта «сжатый код -> исходник» для поиска места ошибки (не вклеивается, см. шаг 4)
+  sourcesContent: false,
+  outfile: 'dist/app.js',  // нужен esbuild для имён файлов; на диск ничего не пишется (write: false)
   define: { APP_VERSION: JSON.stringify(VERSION) }, // подставить строку вместо имени APP_VERSION
 });
-const code = js.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
+const code = js.outputFiles.find(f => f.path.endsWith('.js')).text.replace(/<\/script/gi, '<\\/script');
 
 // 2) CSS: общий app.css + все темы из src/styles/themes/ (каждая включается атрибутом data-skin)
 const THEME_DIR = 'src/styles/themes';
@@ -36,12 +40,16 @@ const swap = (from, to) => {
 };
 swap('<link rel="stylesheet" href="styles/app.css">', `<style>\n${css}</style>`);
 swap('<script type="module" src="main.js"></script>', `<script>\n${code}</script>`);
+// С какой строки index.html начинается код (нужно, чтобы по стеку ошибки найти файл и строку)
+const codeLine = html.slice(0, html.indexOf(code)).split('\n').length;
+const srcMap = JSON.parse(js.outputFiles.find(f => f.path.endsWith('.map')).text);
 
 // 4) Пишем dist/
 await rm(OUT, { recursive: true, force: true });
 await mkdir(OUT, { recursive: true });
 await writeFile(`${OUT}/index.html`, html);
 await writeFile(`${OUT}/version.json`, JSON.stringify({ version: VERSION }));
+await writeFile(`${OUT}/errmap.json`, JSON.stringify({ ver: VERSION, ...makeErrMap(srcMap, codeLine) })); // файл:строка для ошибок
 await cp('vendor/ort', `${OUT}/ort`, { recursive: true });
 await cp('vendor/zx', `${OUT}/zx`, { recursive: true });
 await cp('assets/demo', `${OUT}/demo`, { recursive: true }); // фото товаров для демо-режима (?demo)

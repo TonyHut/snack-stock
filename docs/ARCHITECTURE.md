@@ -13,6 +13,7 @@ src/
     utils.js: hasPhoto — можно ли показать фото товара (data URL или фото примера demo/*.jpg)
     demo.js            DEMO = открыто ли по ссылке с ?demo (одно место, где это решается)
     image.js           canvas, загрузка картинки и скрипта
+    errors.js          ядро ошибок: report(ошибка, { code, msg, quiet }) -> запись -> подписчики (onReport); каталог кодов CODES
   providers/           «как» — подключаемые реализации внешних вещей
     storage/memory.js       «память» для демо: load() отдаёт пример, save() ничего не делает
     storage/local.js        localStorage (ключ и список полей задаются: склад — items/logs, кухня — fridges/items/logs)
@@ -28,6 +29,11 @@ src/
     platform/network.js     есть ли интернет (события online/offline)
     platform/updates.js     есть ли на сайте новая версия (version.json в обход кэша)
     platform/share.js       «Поделиться» файлами (Web Share API), запасной вариант — скачать
+    platform/global-errors.js  ловушка непойманных ошибок: window 'error' и 'unhandledrejection'
+    platform/errmap.js      скачать dist/errmap.json (один раз, только когда случилась ошибка)
+    errors/local-log.js     журнал ошибок на телефоне (snackstock.errors, последние 30; в демо — только память)
+    errors/firestore-log.js журнал ошибок в базе: workspaces/{wsId}/errors/{id}. Тот же интерфейс add/list/clear —
+                            можно заменить на Sentry, ничего больше не трогая
   modules/             «что» — бизнес-логика без HTML
     inventory/         остатки, изменение с историей и undo, поиск по штрихкоду, массовое добавление, guess
     order/             текст закупки, ссылка WhatsApp, сортировка «меньше → выше», раскладка по фото (photoGroups);
@@ -41,6 +47,8 @@ src/
     fx/                физика конфетти (частицы, гравитация) — только числа, без DOM
     kitchen/           кухня: холодильники, продукты в них, +/− с историей (кто изменил — поле by) и Undo, заказ по умолчанию
     demo/              пример данных для демо-режима (склад, кухня, история) — тот же формат, что настоящие данные
+    errors/            where.js — стек -> «src/файл.js:строка» по таблице errmap.json;
+                       journal.js — журнал: место в коде, телефон, облако (досылает то, что было до входа), список для More
     theme/             список тем (id, название, цвет статус-бара, цвета конфетти) и выбранная тема (snackstock.theme)
   ui/                  всё, что трогает DOM
     render.js          перерисовка шапки и открытой вкладки, переключение вкладок
@@ -51,7 +59,9 @@ src/
     theme.js           применяет тему: <html data-skin="…"> + meta theme-color; карточка выбора темы в More
     photo-field.js     поле «фото товара» (снимок → без фона, Clean/Original) — общее для шторок склада и кухни
     account-badge.js   значок аккаунта в шапке: буква email + точка онлайн/офлайн, ведёт в More
-    views/             вкладки: stock, kitchen, order, history (переключатель Stock / Kitchen), more (+ account — карточка входа в More)
+    error-popup.js     красный попап ошибки (текст + код · место), тап -> шторка с подробностями и «Copy details»
+    views/             вкладки: stock, kitchen, order, history (переключатель Stock / Kitchen), more (+ account — карточка входа в More,
+                       errors — карточка Errors в More)
     sheets/            шторки: move (шторка товара: быстрые −/+ и счётчик), count, item, bulk, barcode, restock (Take to machine);
                        кухня: kitchen-move (продукт: −/+, Bought/Used, точное количество), kitchen-item (новый/правка),
                        kitchen-order (список закупки: текст или фото-коллажи), kitchen-scan, fridge (добавить/переименовать/удалить)
@@ -63,6 +73,7 @@ vendor/                сторонние библиотеки как есть (
   zx/                  zxing-wasm reader
 assets/demo/           фото товаров для демо (Open Food Facts, PNG без фона), при сборке → dist/demo/; источник — README.md в папке
 scripts/build.mjs      сборка → dist/
+scripts/errmap.mjs     из source map делает dist/errmap.json (сжатый код -> файл:строка)
 scripts/serve.mjs      локальный сервер для dist/
 firestore.rules        правила доступа к базе (публикуются вручную в Firebase Console)
 firebase.json          настройки локальных эмуляторов Firebase
@@ -81,6 +92,7 @@ localStorage, ключ `snackstock.v1`: `{ items, logs }`.
 - `logs['YYYY-MM'] = [{ id, t, item, name, d (+/-), after, k: 'in'|'out'|'count', machine? }]`
   `machine` (с итерации 7) — id автомата из `MACHINES` в config.js; есть у каждого `out`. У старых записей его нет.
 - `snackstock.theme` (отдельный ключ, только телефон) — id выбранной темы: `classic` | `bright` | `minimal`.
+- `snackstock.errors` (с итерации 20, только телефон) — последние 30 ошибок `[{ id, t, code, msg, tech, stack, where, screen, user, uid, ua, ver, sent? }]`.
 - `snackstock.run` (отдельный ключ, только телефон) — незавершённая загрузка автомата `{ machine, lines: { itemId: n } }`.
 - `snackstock.kitchen` (с итерации 15) — кухня, отдельно от склада, поэтому `snackstock.v1` не менялся и миграция не нужна:
   `{ fridges, items, logs }`
@@ -101,11 +113,29 @@ workspaces/{wsId}/log/{YYYY-MM}   { entries: [...] }
 workspaces/{wsId}/kitchen/{id}    продукт кухни
 workspaces/{wsId}/fridges/{id}    холодильник
 workspaces/{wsId}/klog/{YYYY-MM}  { entries: [...] } история кухни
+workspaces/{wsId}/errors/{id}     ошибка { id, t, code, msg, tech, stack, where, screen, user, uid, ua, ver }
 ```
 Кухня лежит в своих коллекциях, чтобы потом выдать права отдельно (например, повару — только кухню).
 Сейчас у каждого пользователя один личный склад: `wsId = uid`. Права проверяет сервер по `firestore.rules`:
 читать — участники склада; менять товары — owner и editor; менять склад (участников) — только owner;
 создать можно только свой склад и только себя владельцем.
+
+## Ошибки
+```
+ошибка -> core/errors.js report() -> подписчики:
+            ui/error-popup.js            попап (если не quiet)
+            modules/errors/journal.js    место в коде -> журнал телефона -> журнал в базе (если вошёл)
+```
+- Непойманные ошибки ловит `providers/platform/global-errors.js` (коды `ERR-JS-01`, `ERR-JS-02`).
+  Известные места сообщают сами: `report(e, { code: 'ERR-SAVE-01' })`. Новый код — добавь в `CODES` в `core/errors.js`
+  (код + простой текст) и ставь его рядом с местом ошибки, чтобы находился поиском.
+- `quiet: true` — только в журнал, без попапа (когда на экране и так понятно, что не вышло).
+- Одна и та же ошибка не повторяется чаще раза в 10 с; в базу — не больше 20 записей за запуск.
+- Место в коде: в браузере работает один сжатый скрипт. `scripts/build.mjs` берёт source map от esbuild и
+  `scripts/errmap.mjs` сжимает её в `dist/errmap.json` (~30 КБ; только наши файлы, Firebase = «чужое»).
+  Приложение качает её только при ошибке; версия таблицы должна совпасть с версией кода.
+- Права в базе: записать ошибку может любой участник склада, читать и чистить — только owner (`firestore.rules`).
+- Коды видит владелец. Сейчас это все, кроме демо (`showTech()` в `ui/error-popup.js`); роли решат это потом.
 
 ## Демо-режим (`?demo`)
 Ссылка `https://tonyhut.github.io/snack-stock/?demo` — показать приложение как макет. `main.js` видит `DEMO`
