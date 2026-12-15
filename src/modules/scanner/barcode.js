@@ -28,12 +28,19 @@ const PASSES = [
   { m: 4000, crop: .4, lines: 1, f: 'grayscale(1) contrast(1.8)' }, { m: 1000, denoise: true, lines: 1 },
 ];
 
-// Возвращает цифры штрихкода или '' если не нашёл
-export async function scanCode(file) {
+// Прочитать штрихкод с фото. Возвращает { code, why }:
+//   code — цифры или '' (не вышло); why — на каком шаге не вышло: 'lib' | 'image' | 'read' | 'none' (или '' если всё ок).
+// Каждая неудача пишется в журнал ошибок (тихо, без попапа: экран сам скажет «не распознано»),
+// чтобы потом было видно, почему у человека не сканировалось.
+export async function readBarcode(file) {
+  const t0 = Date.now();
+  let W = 0, H = 0, Z, img;
+  const info = () => `photo ${file.type || '?'} ${Math.round(file.size / 1024)} KB` + (W ? `, ${W}x${H}` : '') + `, ${((Date.now() - t0) / 1000).toFixed(1)} s`;
+  try { Z = await loadZx(); }
+  catch (e) { report(e instanceof Error ? e : new Error('Barcode reader (zxing) did not load: ' + (navigator.onLine ? 'online' : 'offline')), { code: 'ERR-SCAN-02', quiet: true }); return { code: '', why: 'lib' }; }
+  try { img = await loadImg(file); W = img.naturalWidth; H = img.naturalHeight; }
+  catch (e) { report(new Error('Image did not open: ' + info()), { code: 'ERR-SCAN-03', quiet: true }); return { code: '', why: 'image' }; }
   try {
-    const Z = await loadZx();
-    const img = await loadImg(file);
-    const W = img.naturalWidth, H = img.naturalHeight;
     for (const P of PASSES) {
       const cw = W * (P.crop || 1), ch = H * (P.crop || 1), sx = (W - cw) / 2, sy = (H - ch) / 2, k = Math.min(1, P.m / Math.max(cw, ch));
       const c = cv(Math.max(1, Math.round(cw * k)), Math.max(1, Math.round(ch * k))), x = c.getContext('2d');
@@ -44,8 +51,24 @@ export async function scanCode(file) {
         binarizer: P.bin || 'LocalAverage', minLineCount: P.lines || 2, maxNumberOfSymbols: 1, formats: FORMATS,
       });
       const hit = (r || []).find(b => b.isValid && b.text);
-      if (hit) return hit.text.trim();
+      if (hit) return { code: hit.text.trim(), why: '' };
     }
-    return '';
-  } catch (e) { report(e, { code: 'ERR-SCAN-01', quiet: true }); return ''; } // quiet: на экране и так «не нашли»
+  } catch (e) {
+    if (e && e.message) e.message += ' (' + info() + ')';
+    report(e, { code: 'ERR-SCAN-01', quiet: true });
+    return { code: '', why: 'read' };
+  }
+  report(new Error('No barcode found: ' + info()), { code: 'ERR-SCAN-04', quiet: true });
+  return { code: '', why: 'none' };
 }
+
+// Короткий вариант для мест, где причина не нужна: только цифры или ''.
+export const scanCode = async file => (await readBarcode(file)).code;
+
+// Причина неудачи простыми словами (для экрана)
+export const WHY_TEXT = {
+  lib: 'The barcode reader did not load. Check the internet and try again.',
+  image: 'This photo could not be opened. Take a new photo with the camera.',
+  read: 'The barcode reader failed on this photo. Try another photo.',
+  none: 'No barcode found on the photo. Fill the frame with the barcode, hold the phone straight, avoid shine.',
+};

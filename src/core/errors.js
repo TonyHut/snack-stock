@@ -12,7 +12,10 @@ export const CODES = {
   'ERR-SAVE-02': 'Cloud storage is full. Delete old items or history.',    // cloud-sync: квота
   'ERR-SYNC-01': 'Could not load data from the cloud.',          // cloud-sync: чтение (onSnapshot) упало
   'ERR-SYNC-02': 'Could not open your online stock.',            // main.js: connectFirebaseCloud упал
-  'ERR-SCAN-01': 'The barcode reader failed.',                   // scanner/barcode.js
+  'ERR-SCAN-01': 'The barcode reader failed.',                   // scanner/barcode.js: ошибка при чтении
+  'ERR-SCAN-02': 'The barcode reader did not load.',             // scanner/barcode.js: zxing не скачался (часто — нет интернета)
+  'ERR-SCAN-03': 'The photo could not be opened.',               // scanner/barcode.js: браузер не открыл файл фото
+  'ERR-SCAN-04': 'No barcode found on the photo.',               // scanner/barcode.js: прочитали, но штрихкода не нашли
   'ERR-PHOTO-01': 'Background removal failed.',                  // ui/photo-field.js
 };
 
