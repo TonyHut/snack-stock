@@ -40,12 +40,21 @@
 
   <section id="v-order" class="hide">
     <h2 class="sec">Shopping list</h2>
-    <p class="note">Items with 6 or fewer left are ticked. Change amounts, tick extra items, then send it.</p>
-    <div class="card" id="ordList"></div>
+    <div class="chips ocats" id="ordCats"></div>
+    <p class="note">Items with 10 or fewer left are on top with 10 ready to order. Tick what you need, change amounts, then send.</p>
+    <div id="ordList"></div>
     <div class="card">
-      <pre class="msg" id="ordText"></pre>
-      <div class="acts"><a class="btn" id="waBtn" href="#" target="_blank" rel="noopener">Send to WhatsApp</a><button class="btn ghost" id="cpBtn">Copy text</button></div>
-      <p class="note">WhatsApp opens with the list ready; pick the chat to send it to.</p>
+      <div class="seg seg2" id="ordModes"><button data-omode="text">Text</button><button data-omode="photos">Photos</button></div>
+      <div id="ordTextBox">
+        <pre class="msg" id="ordText"></pre>
+        <div class="acts"><a class="btn" id="waBtn" href="#" target="_blank" rel="noopener">Send to WhatsApp</a><button class="btn ghost" id="cpBtn">Copy text</button></div>
+        <p class="note">WhatsApp opens with the list ready; pick the chat to send it to.</p>
+      </div>
+      <div id="ordPhotoBox" class="hide">
+        <div class="ophotos" id="ordPhotos"></div>
+        <div class="acts"><button class="btn" id="shareBtn">Share photos</button></div>
+        <p class="note">One picture per item with its name and amount, so the shop can match it by eye. Share opens your phone's menu: pick WhatsApp, Telegram or any chat.</p>
+      </div>
     </div>
   </section>
 

@@ -5,7 +5,7 @@
 src/
   main.js              точка входа: только «проводка» — соединяет всё ниже
   core/                ядро, ни от чего не зависит (кроме себя)
-    config.js          константы (ключ хранилища, категории, порог «мало», пути к WASM)
+    config.js          константы (ключ хранилища, категории, порог «мало», количество заказа по умолчанию, пути к WASM)
     state.js           единое состояние приложения { items, logs, mode, filter, view }
     storage.js         фасад хранения: saveItem / deleteItem / saveLog → провайдеры
     utils.js           $, esc, uid, pad, monthKey
@@ -22,9 +22,11 @@ src/
     platform/download.js    сохранить файл (Claude downloads или обычное скачивание)
     platform/network.js     есть ли интернет (события online/offline)
     platform/updates.js     есть ли на сайте новая версия (version.json в обход кэша)
+    platform/share.js       «Поделиться» файлами (Web Share API), запасной вариант — скачать
   modules/             «что» — бизнес-логика без HTML
     inventory/         остатки, изменение с историей и undo, поиск по штрихкоду, массовое добавление, guess
-    order/             текст закупки, ссылка WhatsApp
+    order/             текст закупки, ссылка WhatsApp, сортировка «меньше → выше»;
+                       card.js — фотокарточка товара (фото + название + «× N») на canvas → файл JPEG
     history/           события по дням
     backup/            JSON-копия и восстановление
     machines/          список автоматов и автомат по умолчанию (пока один, из config.js)

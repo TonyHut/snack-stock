@@ -73,10 +73,22 @@ h2.sec{font-size:22px;margin:8px 0 10px}
 .d{font-weight:800;font-variant-numeric:tabular-nums;min-width:48px;white-space:nowrap}
 .d.in{color:var(--green)}.d.out{color:var(--red)}
 .tm{font-size:13px;color:var(--mut);white-space:nowrap}
-.ord{display:grid;grid-template-columns:auto 40px minmax(0,1fr) 92px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.ocats{margin:0 0 4px}
+.ords{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card);margin-bottom:10px}
+.ord{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:8px;align-items:center;padding:4px 8px 4px 6px;border-bottom:1px solid var(--line)}
 .ord:last-child{border-bottom:0}
-.ord input[type=checkbox]{width:22px;height:22px;accent-color:var(--blue2)}
-.ord .pic{width:40px;height:40px;font-size:22px;border-radius:10px}
+.ord label{display:grid;grid-template-columns:auto 32px minmax(0,1fr);gap:8px;align-items:center;cursor:pointer;min-height:38px}
+.ord.on{background:light-dark(#f7f6c8,#323b29)}
+.ord b{display:block;font-size:14px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ord .sub{font-size:12px;color:var(--mut);margin-top:0}
+.ord.low .sub{color:var(--red);font-weight:600}.ord.out .sub{color:var(--red);font-weight:800;text-transform:uppercase}
+.ord input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--blue2)}
+.ord .pic{width:32px;height:32px;font-size:18px;border-radius:8px}
+.ord .num{height:34px;font-size:16px}
+.seg2 button.on{background:var(--ink);color:var(--bg)}
+.ophotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin:10px 0}
+.ophotos img{width:100%;border-radius:10px;border:1px solid var(--line);display:block}
+.ophotos .note{grid-column:1/-1}
 .num{height:44px;width:100%;border-radius:10px;border:1px solid var(--line);background:var(--bg);text-align:center;font-size:18px;font-weight:800}
 pre.msg{white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:12px;margin:10px 0;font:15px/1.5 Archivo,system-ui,sans-serif;border:1px dashed var(--line)}
 .acts{display:flex;gap:8px;flex-wrap:wrap}.acts>*{flex:1 1 140px}
