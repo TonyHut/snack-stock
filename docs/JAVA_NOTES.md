@@ -175,3 +175,10 @@ class MemoryStorage implements Storage {          // для демо
 ```java
 boolean ok = p.matches("demo/[\\w-]+\\.jpg");   // matches() проверяет всю строку, ^ и $ не нужны
 ```
+
+## Итерация 19 — прозрачность
+В Java картинка с альфа-каналом — `BufferedImage.TYPE_INT_ARGB` (A = alpha):
+```java
+int argb = (alpha << 24) | (r << 16) | (g << 8) | b;   // alpha 0 — прозрачно, 255 — видно
+img.setRGB(x, y, argb);
+```
