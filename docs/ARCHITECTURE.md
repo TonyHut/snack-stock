@@ -59,6 +59,7 @@ src/
     theme.js           применяет тему: <html data-skin="…"> + meta theme-color; карточка выбора темы в More
     photo-field.js     поле «фото товара» (снимок → без фона, Clean/Original) — общее для шторок склада и кухни
     account-badge.js   значок аккаунта в шапке: буква email + точка онлайн/офлайн, ведёт в More
+    enable.js          setEnabled(кнопка, да/нет) — выключить кнопку или ссылку-кнопку (класс .off); guardOff — гасит нажатие
     error-popup.js     красный попап ошибки (текст + код · место), тап -> шторка с подробностями и «Copy details»
     views/             вкладки: stock, kitchen, order, history (переключатель Stock / Kitchen), more (+ account — карточка входа в More,
                        errors — карточка Errors в More)

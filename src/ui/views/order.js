@@ -8,6 +8,7 @@ import { shareFiles, canShareFiles, downloadFiles } from '../../providers/platfo
 import { picHtml } from '../pic.js';
 import { copy } from '../clipboard.js';
 import { toast } from '../toast.js';
+import { setEnabled, guardOff } from '../enable.js';
 
 let ord = {};        // id -> { on, n } — выбор пользователя, живёт пока открыта вкладка
 let cat = 'All';     // какой тип показан в списке: All / Snack / Drink / Other
@@ -50,7 +51,9 @@ function renderSend() {
   const { text, count } = orderText(items(), ord);
   $('ordText').textContent = text;
   $('waBtn').href = whatsappUrl(text);
-  $('waBtn').style.opacity = count ? 1 : .4;
+  // Ничего не отмечено — отправлять нечего: кнопки выключены (иначе WhatsApp открывался с пустым сообщением)
+  setEnabled($('waBtn'), count > 0);
+  setEnabled($('cpBtn'), count > 0);
   if (mode === 'photos') renderPhotos();
 }
 
@@ -61,7 +64,7 @@ async function renderPhotos() {
   const lines = pickedLines(items(), ord);
   const key = lines.map(({ it, n }) => `${it.id}:${n}:${it.upd || ''}:${it.name}`).join('|');
   const btn = $('shareBtn');
-  btn.style.opacity = lines.length ? 1 : .4;
+  setEnabled(btn, lines.length > 0);
   if (key === filesKey) return;
   filesKey = key;
   const my = ++job;
@@ -120,6 +123,7 @@ export function initOrderView() {
     const b = e.target.closest('[data-omode]');
     if (b) { mode = b.dataset.omode; renderSend(); }
   });
+  ['waBtn', 'cpBtn', 'shareBtn'].forEach(id => guardOff($(id)));
   $('cpBtn').onclick = () => copy($('ordText').textContent, 'List copied');
   $('shareBtn').onclick = sharePhotos;
 }

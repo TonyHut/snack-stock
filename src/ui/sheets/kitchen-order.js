@@ -9,6 +9,7 @@ import { openSheet } from '../sheet.js';
 import { picHtml } from '../pic.js';
 import { copy } from '../clipboard.js';
 import { toast } from '../toast.js';
+import { setEnabled, guardOff } from '../enable.js';
 
 const TITLE = 'Kitchen list';
 
@@ -43,7 +44,10 @@ export function kitchenOrderSheet() {
     const { text, count } = orderText(all, ord, new Date(), TITLE);
     $('koText').textContent = text;
     $('koWa').href = whatsappUrl(text);
-    $('koWa').style.opacity = count ? 1 : .4;
+    // Ничего не отмечено — кнопки выключены (иначе WhatsApp открывался с пустым сообщением)
+    setEnabled($('koWa'), count > 0);
+    setEnabled($('koCp'), count > 0);
+    setEnabled($('koShare'), pickedLines(all, ord).length > 0);
     if (mode === 'photos') photos();
   };
   // Коллажи готовим заранее, чтобы «Поделиться» открылось сразу после тапа (iPhone требует)
@@ -81,6 +85,7 @@ export function kitchenOrderSheet() {
     send();
   });
   $('koModes').onclick = e => { const b = e.target.closest('[data-omode]'); if (b) { mode = b.dataset.omode; send(); } };
+  ['koWa', 'koCp', 'koShare'].forEach(id => guardOff($(id)));
   $('koCp').onclick = () => copy($('koText').textContent, 'List copied');
   $('koShare').onclick = async () => {
     if (!files.length) { toast(filesKey ? 'Photo cards are still being made' : 'Tick products first'); return; }
