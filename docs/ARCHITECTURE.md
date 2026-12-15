@@ -84,7 +84,8 @@ assets/demo/           фото товаров для демо (Open Food Facts,
 scripts/build.mjs      сборка → dist/
 scripts/errmap.mjs     из source map делает dist/errmap.json (сжатый код -> файл:строка)
 scripts/serve.mjs      локальный сервер для dist/
-firestore.rules        правила доступа к базе (публикуются вручную в Firebase Console)
+firestore.rules        правила доступа и проверка данных в базе (публикуются вручную в Firebase Console)
+test/                  автотесты: *.test.js — модули (npm test), rules/ — правила базы на эмуляторе (npm run test:rules)
 firebase.json          настройки локальных эмуляторов Firebase
 .github/workflows/pages.yml  CI: сборка на каждый PR, публикация на GitHub Pages после merge в main
 ```
@@ -131,6 +132,16 @@ workspaces/{wsId}/errors/{id}     ошибка { id, t, code, msg, tech, stack, 
 Сейчас у каждого пользователя один личный склад: `wsId = uid`. Права проверяет сервер по `firestore.rules`:
 читать — участники склада; менять товары — owner и editor; менять склад (участников) — только owner;
 создать можно только свой склад и только себя владельцем.
+
+Проверка данных (итерация 25) — тоже на сервере, в `firestore.rules`:
+- товар / продукт кухни: только знакомые поля (`id, name, cat, qty, icon, photo, cut, barcode, created, upd, fridge`),
+  имя 1–120 символов, `qty` — целое ≥ 0 (поэтому «прибавь −1» ниже нуля база не примет), фото до ~400 КБ;
+- холодильник: `id, name, created`;
+- событие истории: знакомые поля, `k` ∈ in/out/count, id = имя документа. **Историю нельзя переписать**:
+  повторная запись разрешена, только если ничего не меняется; удалить можно только событие моложе 15 минут (Undo);
+- старая история `log` / `klog` — только чтение (для переноса).
+Новое поле в товаре или событии = добавь его и в `validItem` / `validEvent` в `firestore.rules`, иначе база его не примет.
+Тесты правил: `test/rules/` (`npm run test:rules`, эмулятор).
 
 ## Ошибки
 ```

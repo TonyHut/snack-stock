@@ -220,3 +220,10 @@ Manifest m = new ObjectMapper().readValue(new File("manifest.webmanifest"), Mani
     assertEquals(Map.of("qty", -1), fakeCloud.lastPatch().inc());
 }
 ```
+
+## Итерация 25 — проверка данных на сервере
+На Spring это была бы валидация на входе в контроллер — клиенту не доверяем:
+```java
+record Item(@NotBlank @Size(max = 120) String name, @Min(0) int qty) {}
+@PutMapping("/items/{id}") void save(@PathVariable String id, @Valid @RequestBody Item item) { ... }
+```
