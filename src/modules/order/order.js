@@ -20,10 +20,10 @@ export const byQtyAsc = (a, b) => (a.qty - b.qty) || a.name.localeCompare(b.name
 export const pickedLines = (items, ord) =>
   items.filter(it => ord[it.id] && ord[it.id].on).sort(byQtyAsc).map(it => ({ it, n: lineQty(ord[it.id]) }));
 
-export function orderText(items, ord, date = new Date()) {
+export function orderText(items, ord, date = new Date(), title = 'Shopping list') {
   const lines = pickedLines(items, ord).map(({ it, n }) => `• ${it.name} × ${n}`);
   const text = lines.length
-    ? `Shopping list ${pad(date.getDate())}.${pad(date.getMonth() + 1)}:\n${lines.join('\n')}`
+    ? `${title} ${pad(date.getDate())}.${pad(date.getMonth() + 1)}:\n${lines.join('\n')}`
     : 'Nothing ticked yet.';
   return { text, count: lines.length };
 }

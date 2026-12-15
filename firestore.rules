@@ -32,6 +32,19 @@ service cloud.firestore {
         allow read: if canRead(wsId);
         allow write: if canWrite(wsId);
       }
+      // Кухня (итерация 15): продукты, холодильники, история кухни. Права пока те же, что у склада.
+      match /kitchen/{itemId} {
+        allow read: if canRead(wsId);
+        allow write: if canWrite(wsId);
+      }
+      match /fridges/{fridgeId} {
+        allow read: if canRead(wsId);
+        allow write: if canWrite(wsId);
+      }
+      match /klog/{month} {
+        allow read: if canRead(wsId);
+        allow write: if canWrite(wsId);
+      }
     }
 
     // Всё остальное закрыто

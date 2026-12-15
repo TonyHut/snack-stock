@@ -8,5 +8,13 @@ export const state = {
   online: true,    // есть ли интернет (для значка синхронизации)
   authReady: false,// уже знаем, вошёл ли пользователь (чтобы не мигать подсказкой)
   filter: 'All',   // фильтр списка: All / Low / категория
-  view: 'stock',   // открытая вкладка: stock / order / hist / more
+  view: 'stock',   // открытая вкладка: stock / kitchen / order / hist / more
+  // Кухня: свои продукты, отдельно от склада. Хранится под своим ключом (snackstock.kitchen).
+  kitchen: {
+    fridges: {},   // id -> { id, name, created }
+    items: {},     // id -> продукт { id, name, fridge, qty, icon, photo, cut, barcode, created, upd }
+    logs: {},      // 'YYYY-MM' -> [события { id, t, item, name, fridge, d, after, k, by? }]
+  },
+  kFilter: 'All',  // фильтр кухни: All / Low / id холодильника
+  histOf: 'stock', // какую историю показывать: stock / kitchen
 };

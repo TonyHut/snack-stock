@@ -21,3 +21,8 @@ export const FIREBASE = {
 // Автоматы. Пока один; список уже здесь, чтобы потом добавить второй без переделки данных.
 // id записывается в историю у каждого списания «в автомат» — не меняй id после начала работы.
 export const MACHINES = [{ id: 'm1', name: 'Machine 1' }];
+
+// Кухня (итерация 15): свои продукты в холодильниках, отдельно от склада автомата.
+export const KITCHEN_KEY = 'snackstock.kitchen'; // отдельный ключ в localStorage: snackstock.v1 не трогаем
+export const KITCHEN_LOW = 2;   // столько или меньше = «заканчивается» на кухне
+export const DEFAULT_FRIDGE = { id: 'f1', name: 'Fridge 1' }; // постоянный id: на двух телефонах не появится два «Fridge 1»

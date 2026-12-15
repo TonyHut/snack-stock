@@ -12,6 +12,27 @@ export function initStorage(localProvider) {
   state.items = data.items;
   state.logs = data.logs;
 }
+// Кухня: свой локальный провайдер (другой ключ), то же облако, свои коллекции.
+let kitchenLocal = null;
+export function initKitchenStorage(localProvider) {
+  kitchenLocal = localProvider;
+  state.kitchen = kitchenLocal.load();
+}
+export const saveKitchenLocal = () => kitchenLocal.save(state.kitchen);
+// Пути в облаке кухни: kitchen/<id> — продукты, fridges/<id> — холодильники, klog/<YYYY-MM> — история
+export const KITCHEN_COLLS = { items: 'kitchen', fridges: 'fridges', logs: 'klog' };
+
+// part — 'items' | 'fridges'; data = null — удалить
+export function saveKitchenDoc(part, id, data) {
+  if (data === null) delete state.kitchen[part][id]; else state.kitchen[part][id] = data;
+  saveKitchenLocal();
+  cloud?.put(KITCHEN_COLLS[part] + '/' + id, data);
+}
+export function saveKitchenLog(mk) {
+  saveKitchenLocal();
+  cloud?.put(KITCHEN_COLLS.logs + '/' + mk, { entries: state.kitchen.logs[mk] || [] });
+}
+
 export function attachCloud(cloudProvider) { cloud = cloudProvider; }
 
 export const saveLocal = () => local.save(state);

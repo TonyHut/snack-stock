@@ -2,7 +2,8 @@
 // Здесь только «проводка» — никакой бизнес-логики.
 import { $ } from './core/utils.js';
 import { state } from './core/state.js';
-import { initStorage, attachCloud, saveLocal, saveLog } from './core/storage.js';
+import { initStorage, initKitchenStorage, attachCloud, saveLocal, saveLog, saveKitchenLocal, KITCHEN_COLLS } from './core/storage.js';
+import { KITCHEN_KEY } from './core/config.js';
 import { createLocalStorage } from './providers/storage/local.js';
 import { connectClaudeCloud } from './providers/storage/claude-cloud.js';
 import { requestPersistentStorage } from './providers/storage/persist.js';
@@ -22,10 +23,15 @@ import { initScanButtons } from './ui/sheets/barcode.js';
 import { initUpdater } from './ui/updater.js';
 import { restockSheet } from './ui/sheets/restock.js';
 import { waveIn } from './ui/fx.js';
+import { kitchenMoveSheet } from './ui/sheets/kitchen-move.js';
+import { kitchenOrderSheet } from './ui/sheets/kitchen-order.js';
+import { fridgeSheet } from './ui/sheets/fridge.js';
+import { initKitchenScan, newKitchenItem } from './ui/sheets/kitchen-scan.js';
 import { initTheme } from './ui/theme.js';
 
 // 1) Данные с телефона — сразу, без ожидания сети
 initStorage(createLocalStorage());
+initKitchenStorage(createLocalStorage(KITCHEN_KEY, ['fridges', 'items', 'logs'])); // кухня — свой ключ
 requestPersistentStorage(); // не ждём ответа: приложение работает в любом случае
 
 // 2) Обработчики интерфейса
@@ -35,20 +41,30 @@ initSheet();
 initOrderView();
 initMoreView();
 initScanButtons();
+initKitchenScan();
 
 // Один обработчик кликов на всё приложение (делегирование событий):
 // кнопки помечены data-атрибутами, а мы смотрим, какой атрибут у нажатой.
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-open],[data-chip],[data-act],[data-v]');
+  const t = e.target.closest('[data-open],[data-chip],[data-kopen],[data-kchip],[data-hof],[data-act],[data-v]');
   if (!t) return;
+  const act = t.dataset.act;
   if (t.dataset.open) moveSheet(t.dataset.open);
   else if (t.dataset.chip) { state.filter = t.dataset.chip; resort(); }
-  else if (t.dataset.act === 'add') itemSheet();
-  else if (t.dataset.act === 'bulk') bulkSheet();
-  else if (t.dataset.act === 'run') restockSheet();
+  else if (t.dataset.kopen) kitchenMoveSheet(t.dataset.kopen);
+  else if (t.dataset.kchip) { state.kFilter = t.dataset.kchip; resort(); }
+  else if (t.dataset.hof) { state.histOf = t.dataset.hof; render(); }
+  else if (act === 'add') itemSheet();
+  else if (act === 'bulk') bulkSheet();
+  else if (act === 'run') restockSheet();
+  else if (act === 'kadd') newKitchenItem();
+  else if (act === 'korder') kitchenOrderSheet();
+  else if (act === 'kfridge') fridgeSheet();
+  else if (act === 'kfridge-edit') fridgeSheet(state.kFilter);
   else if (t.dataset.v) show(t.dataset.v);
 });
 $('q').oninput = resort;
+$('kq').oninput = resort;
 // iPhone показывает :active (кнопка «проседает») только если на странице есть слушатель touchstart
 document.addEventListener('touchstart', () => {}, { passive: true });
 
@@ -84,6 +100,21 @@ function startSync(c, mode) {
     onItems: items => { state.items = items; saveLocal(); render(); },
     onLogs: logs => { state.logs = { ...state.logs, ...logs }; saveLocal(); renderHistIfOpen(); },
   });
+  // Кухня: те же правила, свои коллекции (kitchen, fridges, klog). Ошибка чтения кухни склад не ломает.
+  const K = state.kitchen;
+  const kDocs = part => ({
+    kind: 'docs',
+    hasLocal: () => Object.keys(K[part]).length > 0,
+    uploadLocal: () => { for (const x of Object.values(K[part])) c.put(KITCHEN_COLLS[part] + '/' + x.id, x); },
+    onData: data => { K[part] = data; saveKitchenLocal(); render(); },
+  });
+  c.listen(KITCHEN_COLLS.fridges, kDocs('fridges'));
+  c.listen(KITCHEN_COLLS.items, {
+    ...kDocs('items'),
+    // заливаем и историю кухни вместе с продуктами (как uploadAll у склада)
+    uploadLocal: () => { kDocs('items').uploadLocal(); for (const mk of Object.keys(K.logs)) c.put(KITCHEN_COLLS.logs + '/' + mk, { entries: K.logs[mk] }); },
+  });
+  c.listen(KITCHEN_COLLS.logs, { kind: 'log', onData: logs => { K.logs = { ...K.logs, ...logs }; saveKitchenLocal(); renderHistIfOpen(); } });
   render();
 }
 
