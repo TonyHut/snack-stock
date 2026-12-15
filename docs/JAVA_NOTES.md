@@ -190,3 +190,9 @@ List<Consumer<ErrorRecord>> subs = new ArrayList<>();
 void onReport(Consumer<ErrorRecord> fn) { subs.add(fn); }
 void report(ErrorRecord rec) { for (var fn : List.copyOf(subs)) fn.accept(rec); }
 ```
+
+## Итерация 21 — выключить кнопку
+В Swing у любой кнопки есть одно свойство, и событие выключенной кнопки не приходит само:
+```java
+sendButton.setEnabled(count > 0);   // как наш setEnabled($('waBtn'), count > 0)
+```

@@ -209,3 +209,4 @@ textarea.in{height:140px;padding:10px 12px}
 .erow{text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:block;width:100%}
 .erow span{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--mut)}
 .erow small{display:block;font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn.off{opacity:.4;pointer-events:none;cursor:default} /* выключенная кнопка (ui/enable.js) */
