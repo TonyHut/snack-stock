@@ -169,3 +169,9 @@ class MemoryStorage implements Storage {          // для демо
     public void save(Data d) { /* ничего: демо не сохраняется */ }
 }
 ```
+
+## Итерация 18 — регулярное выражение
+Наш `/^demo\/[\w-]+\.jpg$/.test(p)` на Java:
+```java
+boolean ok = p.matches("demo/[\\w-]+\\.jpg");   // matches() проверяет всю строку, ^ и $ не нужны
+```
