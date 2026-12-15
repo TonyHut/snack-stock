@@ -1,7 +1,7 @@
 // Вкладка «Order»: список закупки по типам, галочки, отправка текстом (WhatsApp) или фотокарточками.
 import { $, esc } from '../../core/utils.js';
 import { state } from '../../core/state.js';
-import { CATS, ORDER_LOW, ORDER_DEFAULT } from '../../core/config.js';
+import { CATS, LOW_STOCK, ORDER_DEFAULT } from '../../core/config.js';
 import { defaultLine, orderText, whatsappUrl, needsOrder, byQtyAsc, pickedLines } from '../../modules/order/order.js';
 import { cardFiles } from '../../modules/order/card.js';
 import { shareFiles, canShareFiles, downloadFiles } from '../../providers/platform/share.js';
@@ -37,7 +37,7 @@ export function renderOrder() {
   const low = shown.filter(needsOrder), rest = shown.filter(it => !needsOrder(it));
   $('ordList').innerHTML = !all.length ? '<p class="note">Add items first.</p>'
     : !shown.length ? '<p class="note">No items of this type.</p>'
-    : (low.length ? `<h3 class="grp">Running out · ${ORDER_LOW} or less</h3><div class="ords">${low.map(row).join('')}</div>` : '')
+    : (low.length ? `<h3 class="grp">Running out · ${LOW_STOCK} or less</h3><div class="ords">${low.map(row).join('')}</div>` : '')
     + (rest.length ? `<h3 class="grp">Enough in stock</h3><div class="ords">${rest.map(row).join('')}</div>` : '');
   renderSend();
 }

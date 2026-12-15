@@ -1,9 +1,10 @@
 // Модуль заказа: из списка товаров делает текст закупки и ссылку WhatsApp.
-import { ORDER_LOW, ORDER_DEFAULT } from '../../core/config.js';
+import { ORDER_DEFAULT } from '../../core/config.js';
 import { pad } from '../../core/utils.js';
+import { isLow } from '../inventory/inventory.js';
 
-// Заканчивается для заказа: ORDER_LOW штук или меньше
-export const needsOrder = it => it.qty <= ORDER_LOW;
+// Заканчивается для заказа — то же правило, что и на складе (LOW_STOCK)
+export const needsOrder = isLow;
 
 // Что предложить по умолчанию: ничего не отмечено (выбираешь сам).
 // Количество подставлено только у тех, что заканчиваются; у остальных пусто (n = 0).

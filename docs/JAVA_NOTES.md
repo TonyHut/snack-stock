@@ -20,7 +20,7 @@
 package com.snackstock.inventory;
 
 public class Inventory {
-    private static final int LOW_STOCK = 6;            // как LOW_STOCK в config.js
+    private static final int LOW_STOCK = 10;            // как LOW_STOCK в config.js
     public boolean isLow(Item it) { return it.qty() <= LOW_STOCK; }
 }
 ```
