@@ -4,7 +4,7 @@ import { $, esc } from '../../core/utils.js';
 import { state } from '../../core/state.js';
 import { isFirebaseConfigured } from '../../providers/firebase/app.js';
 import { signIn, signUp, signOut, resetPassword, authErrorText } from '../../providers/firebase/auth.js';
-import { saveLocal } from '../../core/storage.js';
+import { saveLocal, saveKitchenLocal } from '../../core/storage.js';
 import { toast } from '../toast.js';
 import { render } from '../render.js';
 
@@ -42,7 +42,8 @@ function renderSignedIn() {
     await signOut();
     // Данные остаются в аккаунте; с телефона их убираем, чтобы следующий человек их не увидел
     state.items = {}; state.logs = {};
-    saveLocal();
+    state.kitchen = { fridges: {}, items: {}, logs: {} };
+    saveLocal(); saveKitchenLocal();
     render();
     toast('Signed out. Your items stay in your account.');
   };

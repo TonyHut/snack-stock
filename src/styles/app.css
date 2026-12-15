@@ -58,11 +58,11 @@ button{cursor:pointer;border:0;background:none}
 .btn.danger{background:none;color:var(--red);border:1px solid var(--red)}
 .btn.wide{width:100%}
 .fab{position:fixed;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:6;box-shadow:0 6px 20px rgba(0,0,0,.25)}
-.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:7}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:7}
 .tabs button{height:60px;font-size:13px;font-weight:600;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative}
 .tabs button.on{color:var(--ink);font-weight:800}
 /* Итерация 10: активная вкладка — лимонная «пилюля» под иконкой */
-.tabs svg{width:24px;height:24px;box-sizing:content-box;padding:3px 16px;border-radius:16px;transition:background-color .2s ease}
+.tabs svg{width:24px;height:24px;box-sizing:content-box;padding:3px 12px;border-radius:16px;transition:background-color .2s ease}
 .tabs button.on svg{background:var(--yel);color:var(--on-yel)}
 @media(prefers-reduced-motion:reduce){.tabs svg{transition:none}}
 .badge{position:absolute;top:2px;left:calc(50% + 6px);background:var(--red);color:#fff;font-size:11px;border-radius:9px;padding:0 5px;min-width:18px;line-height:18px}
@@ -188,3 +188,7 @@ textarea.in{height:140px;padding:10px 12px}
 .th-prev[data-prev=classic]{background:#FBF9CA}.th-prev[data-prev=classic] i{background:#fffef2;border:1px solid #e2e2b8}.th-prev[data-prev=classic] i:first-child{background:#7B9268;border:0}
 .th-prev[data-prev=bright]{background:#FFF4E6}.th-prev[data-prev=bright] i{background:#FFD23F;border:2px solid #1B1B1F;box-shadow:2px 2px 0 #1B1B1F}.th-prev[data-prev=bright] i:first-child{background:#6C4CF5}.th-prev[data-prev=bright] i:last-child{background:#FF5A36}
 .th-prev[data-prev=minimal]{background:#fff;border:1px solid #E6E6E6}.th-prev[data-prev=minimal] i{background:#F4F4F5}.th-prev[data-prev=minimal] i:first-child{background:#fff;border-bottom:1px solid #E6E6E6;border-radius:0}
+
+/* Кухня (итерация 15) */
+.chip.add{border-style:dashed;color:var(--mut)}
+.wrapchips{flex-wrap:wrap;overflow:visible}

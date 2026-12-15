@@ -19,37 +19,52 @@ export function createCloudSync(db, onError) {
     if (path in pend) { const d = pend[path]; delete pend[path]; put(path, d); }
   }
 
+  // Слушать одну коллекцию документов (общий кусок для склада и кухни).
+  // o.kind: 'docs' — документ = объект (товар, холодильник); 'log' — документ = { entries: [...] } за месяц.
+  // o.hasLocal / o.uploadLocal — первая связь, а облако пустое: залить то, что есть на телефоне.
+  // o.onData(объект id -> данные); o.onServer() — пришёл ответ именно с сервера; o.onFail(e).
+  function listen(name, o) {
+    let first = true;
+    const prefix = name + '/';
+    unsubs.push(db.collection(name).onSnapshot(snap => {
+      const server = !snap.metadata.fromCache;
+      if (server) o.onServer?.();
+      if (first && server) {
+        first = false;
+        if (snap.empty && o.hasLocal?.()) { o.uploadLocal(); return; }
+      }
+      const n = {};
+      for (const d of snap.docs) {
+        const v = d.data();
+        if (o.kind === 'log') { if (v && Array.isArray(v.entries)) n[d.id] = v.entries.slice(); }
+        else if (v && v.name) n[d.id] = { ...v, id: d.id };
+      }
+      // Ещё не дописанные изменения важнее того, что пришло из облака
+      for (const p of Object.keys(pend)) if (p.startsWith(prefix)) {
+        const k = p.slice(prefix.length);
+        if (o.kind === 'log') n[k] = pend[p].entries.slice();
+        else if (pend[p]) n[k] = pend[p]; else delete n[k];
+      }
+      if (o.kind === 'log' || server || Object.keys(n).length) o.onData(n);
+    }, e => { console.warn('cloud read failed', name, e); o.onFail?.(e); }));
+  }
+
   // h: { onSlow, onOnline, onFail, hasLocalItems, uploadAll, onItems(items), onLogs(logs) }
   function watch(h) {
     const timer = setTimeout(h.onSlow, 10000);
-    let first = true;
-    unsubs.push(db.collection('items').onSnapshot(snap => {
-      if (!snap.metadata.fromCache) { clearTimeout(timer); h.onOnline(); }
-      if (first && !snap.metadata.fromCache) {
-        first = false;
-        // Облако пустое, а на телефоне что-то есть — заливаем локальное в облако
-        if (snap.empty && h.hasLocalItems()) { h.uploadAll(); return; }
-      }
-      const n = {};
-      for (const d of snap.docs) { const v = d.data(); if (v && v.name) n[d.id] = { ...v, id: d.id }; }
-      // Ещё не дописанные изменения важнее того, что пришло из облака
-      for (const p of Object.keys(pend)) if (p.startsWith('items/')) {
-        const k = p.slice(6);
-        if (pend[p]) n[k] = pend[p]; else delete n[k];
-      }
-      if (!snap.metadata.fromCache || Object.keys(n).length) h.onItems(n);
-    }, e => { console.warn('cloud read failed', e); clearTimeout(timer); h.onFail(); }));
-
-    unsubs.push(db.collection('log').onSnapshot(snap => {
-      const n = {};
-      for (const d of snap.docs) { const v = d.data(); if (v && Array.isArray(v.entries)) n[d.id] = v.entries.slice(); }
-      for (const p of Object.keys(pend)) if (p.startsWith('log/')) n[p.slice(4)] = pend[p].entries.slice();
-      h.onLogs(n);
-    }, () => {}));
+    listen('items', {
+      kind: 'docs',
+      onServer: () => { clearTimeout(timer); h.onOnline(); },
+      hasLocal: h.hasLocalItems,
+      uploadLocal: h.uploadAll,
+      onData: h.onItems,
+      onFail: () => { clearTimeout(timer); h.onFail(); },
+    });
+    listen('log', { kind: 'log', onData: h.onLogs });
   }
 
   // Перестать слушать облако (например при выходе из аккаунта)
   function stop() { for (const u of unsubs.splice(0)) if (typeof u === 'function') u(); }
 
-  return { put, watch, stop };
+  return { put, watch, listen, stop };
 }

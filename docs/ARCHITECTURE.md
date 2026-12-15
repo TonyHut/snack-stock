@@ -6,13 +6,15 @@ src/
   main.js              точка входа: только «проводка» — соединяет всё ниже
   core/                ядро, ни от чего не зависит (кроме себя)
     config.js          константы (ключ хранилища, категории, порог «мало», количество заказа по умолчанию, пути к WASM)
-    state.js           единое состояние приложения { items, logs, mode, filter, view }
-    storage.js         фасад хранения: saveItem / deleteItem / saveLog → провайдеры
+    state.js           единое состояние приложения { items, logs, mode, filter, view, kitchen, kFilter, histOf }
+    storage.js         фасад хранения: saveItem / deleteItem / saveLog → провайдеры;
+                       кухня: saveKitchenDoc / saveKitchenLog (свой локальный ключ, свои коллекции в облаке)
     utils.js           $, esc, uid, pad, monthKey
     image.js           canvas, загрузка картинки и скрипта
   providers/           «как» — подключаемые реализации внешних вещей
-    storage/local.js        localStorage
-    storage/cloud-sync.js   общая синхронизация с облаком документов (запись, подписка, upload при пустом облаке)
+    storage/local.js        localStorage (ключ и список полей задаются: склад — items/logs, кухня — fridges/items/logs)
+    storage/cloud-sync.js   общая синхронизация с облаком документов (запись, подписка, upload при пустом облаке);
+                            listen(коллекция, …) — общий кусок, им же слушается кухня
     storage/claude-cloud.js облако Claude (claude.use('db')), только внутри артефакта
     firebase/app.js         подключение к Firebase по конфигу из core/config.js (+ эмуляторы на localhost/?emu)
     firebase/auth.js        вход: email + пароль
@@ -34,6 +36,7 @@ src/
     scanner/           чтение штрихкода (zxing WASM, ленивая загрузка)
     photo/             удаление фона (onnxruntime + u2netp), уменьшение фото
     fx/                физика конфетти (частицы, гравитация) — только числа, без DOM
+    kitchen/           кухня: холодильники, продукты в них, +/− с историей (кто изменил — поле by) и Undo, заказ по умолчанию
     theme/             список тем (id, название, цвет статус-бара, цвета конфетти) и выбранная тема (snackstock.theme)
   ui/                  всё, что трогает DOM
     render.js          перерисовка шапки и открытой вкладки, переключение вкладок
@@ -42,9 +45,12 @@ src/
     fx.js              анимации: прыжок цифры (все элементы с data-qty="<id>"), конфетти (canvas), волна карточек; уважает prefers-reduced-motion
     updater.js         автообновление: при открытии и возврате на экран; если человек что-то вводит — кнопка Update
     theme.js           применяет тему: <html data-skin="…"> + meta theme-color; карточка выбора темы в More
+    photo-field.js     поле «фото товара» (снимок → без фона, Clean/Original) — общее для шторок склада и кухни
     account-badge.js   значок аккаунта в шапке: буква email + точка онлайн/офлайн, ведёт в More
-    views/             вкладки: stock, order, history, more (+ account — карточка входа в More)
-    sheets/            шторки: move (шторка товара: быстрые −/+ и счётчик), count, item, bulk, barcode, restock (Take to machine)
+    views/             вкладки: stock, kitchen, order, history (переключатель Stock / Kitchen), more (+ account — карточка входа в More)
+    sheets/            шторки: move (шторка товара: быстрые −/+ и счётчик), count, item, bulk, barcode, restock (Take to machine);
+                       кухня: kitchen-move (продукт: −/+, Bought/Used, точное количество), kitchen-item (новый/правка),
+                       kitchen-order (список закупки: текст или фото-коллажи), kitchen-scan, fridge (добавить/переименовать/удалить)
   styles/app.css       общий CSS; все цвета — переменные (--bg, --ink, --yel, --top, --btn…), это тема Classic
   styles/themes/*.css  остальные темы: меняют переменные и немного формы под :root[data-skin=<id>]
   index.html           разметка; при сборке сюда вклеиваются CSS и JS
@@ -71,8 +77,15 @@ localStorage, ключ `snackstock.v1`: `{ items, logs }`.
   `machine` (с итерации 7) — id автомата из `MACHINES` в config.js; есть у каждого `out`. У старых записей его нет.
 - `snackstock.theme` (отдельный ключ, только телефон) — id выбранной темы: `classic` | `bright` | `minimal`.
 - `snackstock.run` (отдельный ключ, только телефон) — незавершённая загрузка автомата `{ machine, lines: { itemId: n } }`.
-Облако Claude: документы `items/<id>` и `log/<YYYY-MM>` = `{ entries: [...] }`.
-Backup: `{ app: 'snack-stock', v: 1, at, items, logs }`.
+- `snackstock.kitchen` (с итерации 15) — кухня, отдельно от склада, поэтому `snackstock.v1` не менялся и миграция не нужна:
+  `{ fridges, items, logs }`
+  - `fridges[id] = { id, name, created }`. Первый холодильник всегда `f1` («Fridge 1»), создаётся с первым продуктом.
+  - `items[id] = { id, name, fridge, qty, icon, photo, cut, barcode, created, upd }` — как товар склада, но вместо `cat` — `fridge`.
+  - `logs['YYYY-MM'] = [{ id, t, item, name, fridge, d, after, k: 'in'|'out'|'count', by? }]`,
+    `by = { uid, name }` — кто изменил (есть, если человек вошёл). Нужен для ролей в следующей итерации.
+Облако Claude: документы `items/<id>` и `log/<YYYY-MM>` = `{ entries: [...] }`; кухня — `kitchen/<id>`, `fridges/<id>`, `klog/<YYYY-MM>`.
+Backup: `{ app: 'snack-stock', v: 1, at, items, logs, kitchen? }`. `kitchen` есть с итерации 15; в старых копиях его нет —
+тогда при восстановлении кухня не трогается.
 Меняешь формат → добавь миграцию и подними версию.
 
 Firestore (тот же формат товаров и истории, плюс склад сверху — под будущие роли):
@@ -80,7 +93,11 @@ Firestore (тот же формат товаров и истории, плюс �
 workspaces/{wsId}                 { name, owner, members: { uid: 'owner'|'editor'|'viewer' }, created }
 workspaces/{wsId}/items/{itemId}  товар
 workspaces/{wsId}/log/{YYYY-MM}   { entries: [...] }
+workspaces/{wsId}/kitchen/{id}    продукт кухни
+workspaces/{wsId}/fridges/{id}    холодильник
+workspaces/{wsId}/klog/{YYYY-MM}  { entries: [...] } история кухни
 ```
+Кухня лежит в своих коллекциях, чтобы потом выдать права отдельно (например, повару — только кухню).
 Сейчас у каждого пользователя один личный склад: `wsId = uid`. Права проверяет сервер по `firestore.rules`:
 читать — участники склада; менять товары — owner и editor; менять склад (участников) — только owner;
 создать можно только свой склад и только себя владельцем.

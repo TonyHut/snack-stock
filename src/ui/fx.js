@@ -22,7 +22,7 @@ export function bumpCount(id, delta) {
   });
 }
 
-// Карточки склада появляются волной: каждая чуть позже соседки.
+// Карточки склада (и кухни) появляются волной: каждая чуть позже соседки.
 // Итерация 10: плавнее — мягкая кривая без «перелёта», дольше и с меньшим сдвигом;
 // анимируем только opacity и transform: их браузер рисует на видеокарте, без дёрганий.
 // Если во время волны список перерисовался (пришли данные из облака), новые карточки
@@ -32,7 +32,7 @@ const WAVE = { cards: 24, step: 35, dur: 560 };
 const WAVE_MS = WAVE.cards * WAVE.step + WAVE.dur;
 let waveT0 = -Infinity;
 export function waveIn({ resume = false } = {}) {
-  const root = document.getElementById('list');
+  const root = document.querySelector('main section:not(.hide) .list'); // склад или кухня — что открыто
   if (calm() || !root) return;
   if (!resume) waveT0 = performance.now();
   const passed = performance.now() - waveT0;

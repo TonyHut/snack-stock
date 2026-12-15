@@ -7,9 +7,8 @@ import { saveItem, deleteItem } from '../../core/storage.js';
 import { guess } from '../../modules/inventory/guess.js';
 import { findByBarcode } from '../../modules/inventory/inventory.js';
 import { scanCode } from '../../modules/scanner/barcode.js';
-import { shrink } from '../../modules/photo/shrink.js';
-import { cutout, isCutoutReady } from '../../modules/photo/cutout.js';
 import { openSheet, closeSheet, counterHtml, wireCounter } from '../sheet.js';
+import { photoFieldHtml, wirePhotoField } from '../photo-field.js';
 import { render } from '../render.js';
 import { toast } from '../toast.js';
 import { confetti } from '../fx.js';
@@ -23,9 +22,7 @@ export function itemSheet(id, opt = {}) {
 
   openSheet(`<h3>${id ? 'Edit item' : opt.barcode ? 'New product' : 'New item'}</h3>
     ${!id && opt.barcode && unlinked.length ? `<div class="card" style="padding:10px 12px"><label class="f" for="iLink" style="margin-top:0">Already in your list? Attach this barcode to it:</label><select class="in" id="iLink"><option value="">No, it is a new product</option>${unlinked.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select></div>` : ''}
-    <div class="photo"><label class="slot pic" id="iPic"><input type="file" accept="image/*" id="iFile" class="hide"></label>
-    <div style="flex:1"><div class="ptog hide" id="iTog"><button data-pv="cut">Clean</button><button data-pv="orig">Original</button></div>
-    <div class="pstat" id="iStat">${it.photo ? 'Tap the photo to retake it.' : 'Tap to photograph the front of the product. The background is removed for you.'}</div></div></div>
+    ${photoFieldHtml('i', it)}
     <label class="f" for="iName">Name</label><input class="in" id="iName" value="${esc(it.name)}" placeholder="e.g. Snickers 50g" autocomplete="off">
     <div class="bc">Barcode: <code id="iBc">${esc(it.barcode || 'none')}</code><label class="btn ghost">${it.barcode ? 'Rescan' : 'Scan'}<input type="file" accept="image/*" capture="environment" id="iBcFile" class="hide"></label></div>
     <div class="two hide" id="iBcType" style="margin-top:6px"><input class="in" id="iBcIn" inputmode="numeric" placeholder="Digits under the barcode"><button class="btn ghost" id="iBcSet">Set</button></div>
@@ -37,56 +34,13 @@ export function itemSheet(id, opt = {}) {
   $('sheet').dataset.for = it.id; // чья это шторка (для ответов, которые придут позже)
 
   // --- фото ---
-  const fileIn = $('iFile');
-  const pic = () => {
-    const el = $('iPic');
-    el.classList.toggle('cut', !!(it.photo && it.cut));
-    el.classList.toggle('none', !it.photo);
-    el.innerHTML = it.photo ? `<img src="${esc(it.photo)}" alt="">` : '<span><span class="cam">📷</span>Tap to take photo</span>';
-    el.appendChild(fileIn);
-  };
-  pic();
+  const st = [];
+  const stat = () => { $('iStat').textContent = st.filter(Boolean).join(' '); };
+  const photo = wirePhotoField('i', it, msg => { st[0] = msg; stat(); });
   const qty = id ? null : wireCounter('i', 0);
 
   const setCat = c => { it.cat = c; $('iCat').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.c === c)); };
   $('iCat').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; setCat(b.dataset.c); };
-
-  let vers = {}, job = 0;
-  const st = [];
-  const stat = () => { $('iStat').textContent = st.filter(Boolean).join(' '); };
-  const setV = v => {
-    if (!vers[v]) return;
-    it.photo = vers[v]; it.cut = v === 'cut';
-    $('iTog').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.pv === v));
-    pic();
-  };
-  $('iTog').onclick = e => { const b = e.target.closest('[data-pv]'); if (b) setV(b.dataset.pv); };
-
-  // Обработка фото: уменьшить, показать, убрать фон. Общая для фото с камеры и из справочника.
-  const usePhoto = async f => {
-    const my = ++job; // если сделали новое фото, пока старое обрабатывалось, — старое игнорируем
-    vers = {};
-    $('iTog').classList.add('hide');
-    try { vers.orig = await shrink(f); setV('orig'); } catch (err) { toast('Could not read that photo'); return; }
-    st[0] = isCutoutReady() ? 'Removing background…' : 'Removing background (first time downloads about 20 MB)…';
-    stat();
-    try {
-      const c = await cutout(f);
-      if (my !== job) return;
-      vers.cut = c;
-      $('iTog').classList.remove('hide');
-      setV('cut');
-      st[0] = '';
-    } catch (err) {
-      if (my !== job) return;
-      st[0] = err && err.weak ? 'Could not find the item clearly, so the original photo is kept.' : 'Background removal is not available here, so the original photo is kept.';
-    }
-    stat();
-  };
-  fileIn.onchange = e => {
-    const f = e.target.files[0]; e.target.value = '';
-    if (f) usePhoto(f);
-  };
 
   // --- справочник товаров: новый штрихкод -> название, тип и фото ---
   if (!id && it.barcode) (async () => {
@@ -98,9 +52,9 @@ export function itemSheet(id, opt = {}) {
     if (!$('iName').value.trim()) $('iName').value = info.name;
     if (info.cat) setCat(info.cat);
     stat();
-    if (!it.photo && job === 0) {
+    if (!it.photo && !photo.touched()) {
       const f = await fetchProductImage(info.imageUrl);
-      if (f && job === 0 && $('sheet').dataset.for === it.id) usePhoto(f);
+      if (f && !photo.touched() && $('sheet').dataset.for === it.id) photo.usePhoto(f);
     }
   })();
 

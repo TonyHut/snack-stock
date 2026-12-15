@@ -148,3 +148,10 @@ for (int i = 0; i < list.size(); i += 4)
 Theme t = themes.stream().filter(x -> x.id().equals(id)).findFirst()
                 .orElse(defaultTheme);   // как ?? — запасной вариант, если не нашли
 ```
+
+## Итерация 15 — параметры по умолчанию
+В Java нет `logs = state.logs` в параметрах; делают перегрузку — два метода с одним именем:
+```java
+Map<String, List<Event>> recentEventsByDay(int limit) { return recentEventsByDay(limit, state.logs); }
+Map<String, List<Event>> recentEventsByDay(int limit, Map<String, List<Event>> logs) { /* ... */ }
+```
