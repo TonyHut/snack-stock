@@ -1,4 +1,4 @@
-// Шторка «Камера не открывается?»: встроенный браузер мессенджера, запрос разрешения на камеру,
+// Шторка «Камера не открылась»: встроенный браузер мессенджера, запрос разрешения на камеру,
 // где включить доступ в настройках, и запасной путь — ввести цифры. Плюс «сторож» на кнопке Scan.
 import { $, esc } from '../../core/utils.js';
 import { report } from '../../core/errors.js';
@@ -14,7 +14,7 @@ const SETTINGS = {
 };
 
 const RESULT = {
-  granted: '✅ Camera allowed. Tap «Take a photo» below.',
+  granted: '✅ Now tap «Take a photo».',
   denied: '⛔ The camera is blocked for this site. The browser will not ask again — turn it on in settings:',
   none: 'No camera found on this device.',
   unavailable: 'This browser cannot ask for the camera. Open the site in Safari or Chrome.',
@@ -27,7 +27,7 @@ export function cameraHelp(o, result) {
   const app = inAppBrowser();
   const st = result || (cameraState() === 'denied' ? 'denied' : '');
   const codeOf = { denied: 'ERR-CAM-01', none: 'ERR-CAM-03', error: 'ERR-CAM-03', unavailable: 'ERR-CAM-03' };
-  openSheet(`<h3>Camera not opening?</h3>
+  openSheet(`<h3>${st === 'granted' ? 'Camera allowed' : 'The camera did not open'}</h3>
     ${app ? `<p class="note"><b>You opened this inside ${esc(app)}.</b> Its built-in browser often blocks the camera.
       Tap ⋯ (or Share) → <b>Open in Safari / Chrome</b>.</p>` : ''}
     ${st ? `<p class="note">${RESULT[st]}${showTech() && codeOf[st] ? ` <b>${codeOf[st]}</b>` : ''}</p>` : ''}
@@ -45,16 +45,43 @@ export function cameraHelp(o, result) {
   };
 }
 
-// Сторож на кнопке Scan (label с <input type=file> внутри): если камера этому сайту запрещена,
-// вместо молчания открываем шторку с объяснением и пишем в журнал.
+// Сторож на кнопке Scan (label с <input type=file> внутри). Кнопка одна, а дальше так:
+// - камера сайту уже запрещена -> сразу шторка «где включить» вместо молчания;
+// - иначе даём браузеру открыть камеру и смотрим: если за 1,5 с страница не ушла в фон и не потеряла фокус,
+//   значит камера не открылась -> сами просим доступ (запрос браузера), а потом шторка с ответом.
+const OPEN_WAIT = 1500;
 export function guardScan(input, o) {
   input.closest('label').addEventListener('click', e => {
-    if (e.target === input || cameraState() !== 'denied') return; // всё в порядке — пусть браузер откроет камеру
-    e.preventDefault();
-    report(new Error('Scan tapped, camera blocked for this site' + (inAppBrowser() ? ' (in ' + inAppBrowser() + ')' : '')), { code: 'ERR-CAM-02', quiet: true });
-    cameraHelp(o);
+    if (e.target === input) return; // второй, «внутренний» клик браузера по самому полю
+    if (cameraState() === 'denied') {
+      e.preventDefault();
+      report(new Error('Scan tapped, camera blocked for this site' + inAppNote()), { code: 'ERR-CAM-02', quiet: true });
+      cameraHelp(o, 'denied');
+      return;
+    }
+    watchCameraOpened(input, o);
   });
 }
+
+function watchCameraOpened(input, o) {
+  let opened = false;
+  const mark = () => { opened = true; };
+  window.addEventListener('blur', mark);
+  document.addEventListener('visibilitychange', mark);
+  input.addEventListener('change', mark);
+  setTimeout(async () => {
+    window.removeEventListener('blur', mark);
+    document.removeEventListener('visibilitychange', mark);
+    input.removeEventListener('change', mark);
+    if (opened || document.hidden || !document.hasFocus()) return; // камера (или выбор фото) открылась — всё хорошо
+    report(new Error('Scan tapped, camera did not open' + inAppNote()), { code: 'ERR-CAM-04', quiet: true });
+    const { result, error } = await askCamera();
+    if (result !== 'granted' && result !== 'unavailable') report(error || new Error('camera: ' + result), { code: result === 'denied' ? 'ERR-CAM-01' : 'ERR-CAM-03', quiet: true });
+    cameraHelp(o, result);
+  }, OPEN_WAIT);
+}
+
+const inAppNote = () => inAppBrowser() ? ' (in ' + inAppBrowser() + ')' : '';
 
 // Полоска сверху, если сайт открыт внутри мессенджера (там камера часто не работает)
 export function showInAppBar() {
