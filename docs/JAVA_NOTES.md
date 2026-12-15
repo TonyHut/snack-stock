@@ -134,3 +134,10 @@ CompletableFuture<byte[]> f = new CompletableFuture<>();
 canvas.toBlob(bytes -> f.complete(bytes));   // callback-API
 byte[] jpeg = f.join();                      // как наш await
 ```
+
+## Итерация 13 — нарезка списка на куски
+Наш `arr.slice(i, i + 4)` в цикле с шагом 4 на Java — `subList`:
+```java
+for (int i = 0; i < list.size(); i += 4)
+    groups.add(list.subList(i, Math.min(i + 4, list.size()))); // в Java край надо ограничить самому
+```

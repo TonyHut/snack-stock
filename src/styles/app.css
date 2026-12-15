@@ -86,7 +86,7 @@ h2.sec{font-size:22px;margin:8px 0 10px}
 .ord .pic{width:32px;height:32px;font-size:18px;border-radius:8px}
 .ord .num{height:34px;font-size:16px}
 .seg2 button.on{background:var(--ink);color:var(--bg)}
-.ophotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin:10px 0}
+.ophotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px;margin:10px 0}
 .ophotos img{width:100%;border-radius:10px;border:1px solid var(--line);display:block}
 .ophotos .note{grid-column:1/-1}
 .num{height:44px;width:100%;border-radius:10px;border:1px solid var(--line);background:var(--bg);text-align:center;font-size:18px;font-weight:800}
