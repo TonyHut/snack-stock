@@ -1,7 +1,10 @@
 // «Шторка» снизу экрана для редактирования + счётчик с кнопками −1/+1/+5/+10.
 import { $ } from '../core/utils.js';
 
+let refresher = null; // что обновить в открытой шторке, когда данные поменялись (Undo, облако)
+
 export function openSheet(html) {
+  refresher = null;
   delete $('sheet').dataset.for;
   $('sheet').onclick = null;
   $('sheet').innerHTML = html;
@@ -12,6 +15,9 @@ export function closeSheet() {
   $('sheet').classList.remove('open');
   $('sbg').style.display = 'none';
 }
+// Шторка может попросить обновлять себя при каждой перерисовке приложения
+export function onSheetRefresh(fn) { refresher = fn; }
+export function refreshSheet() { if (refresher && $('sheet').classList.contains('open')) refresher(); }
 export function initSheet() { $('sbg').onclick = closeSheet; }
 
 // p — префикс id элементов, чтобы на одной шторке не было конфликтов

@@ -13,7 +13,6 @@ import { connectFirebaseCloud } from './providers/firebase/store.js';
 import { render, renderHistIfOpen, show, showWarn, resort } from './ui/render.js';
 import { initToast } from './ui/toast.js';
 import { initSheet } from './ui/sheet.js';
-import { change } from './ui/actions.js';
 import { initOrderView } from './ui/views/order.js';
 import { initMoreView } from './ui/views/more.js';
 import { moveSheet } from './ui/sheets/move.js';
@@ -38,10 +37,9 @@ initScanButtons();
 // Один обработчик кликов на всё приложение (делегирование событий):
 // кнопки помечены data-атрибутами, а мы смотрим, какой атрибут у нажатой.
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-dq],[data-open],[data-chip],[data-act],[data-v]');
+  const t = e.target.closest('[data-open],[data-chip],[data-act],[data-v]');
   if (!t) return;
-  if (t.dataset.dq) change(t.dataset.dq, +t.dataset.d);
-  else if (t.dataset.open) moveSheet(t.dataset.open);
+  if (t.dataset.open) moveSheet(t.dataset.open);
   else if (t.dataset.chip) { state.filter = t.dataset.chip; resort(); }
   else if (t.dataset.act === 'add') itemSheet();
   else if (t.dataset.act === 'bulk') bulkSheet();

@@ -9,6 +9,7 @@ import { renderMore } from './views/more.js';
 import { renderBadge } from './account-badge.js';
 import { renderRunButton } from './sheets/restock.js';
 import { waveIn } from './fx.js';
+import { refreshSheet } from './sheet.js';
 
 export function render() {
   const all = sortedItems(), low = all.filter(isLow);
@@ -25,6 +26,7 @@ export function render() {
   renderMore();
   renderBadge();
   renderRunButton();
+  refreshSheet(); // например, шторка товара показывает свежее количество после Undo
 }
 
 export function showWarn(t) {

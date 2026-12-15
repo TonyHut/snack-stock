@@ -1,28 +1,24 @@
-// «Живые» эффекты интерфейса: пружинка кнопки, прыжок цифры, конфетти, волна карточек.
+// «Живые» эффекты интерфейса: прыжок цифры, конфетти, волна карточек.
 // Все через Web Animations API (element.animate): без библиотек и без лишних CSS-классов.
 // Если в телефоне включено «Уменьшить движение» — эффекты молча выключаются.
 import { makeParticles, stepParticle, fade } from '../modules/fx/confetti.js';
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const SPRING = 'cubic-bezier(.34,1.56,.64,1)'; // кривая с «перелётом» — как пружина
 
-// Кнопка +/− «пружинит», цифра подпрыгивает и мигает зелёным (+) или красным (−).
+// Цифра количества подпрыгивает и мигает зелёным (+) или красным (−) — везде, где она видна:
+// на карточке склада и в шторке товара (все такие места помечены data-qty="<id товара>").
 // Вызываем ПОСЛЕ render(): карточка уже новая, ищем её элементы по id товара.
 export function bumpCount(id, delta) {
   if (calm()) return;
-  const sel = CSS.escape(id);
-  const q = document.querySelector(`#list .q[data-open="${sel}"]`);
-  const btn = document.querySelector(`#list [data-dq="${sel}"][data-d="${delta > 0 ? 1 : -1}"]`);
-  if (btn) btn.animate([{ transform: 'scale(.82)' }, { transform: 'scale(1)' }], { duration: 320, easing: SPRING });
-  if (q) {
-    const color = delta > 0 ? 'var(--green)' : 'var(--red)';
+  const color = delta > 0 ? 'var(--green)' : 'var(--red)';
+  document.querySelectorAll(`[data-qty="${CSS.escape(id)}"]`).forEach(q => {
     q.animate([
       { transform: 'translateY(0) scale(1)' },
       { transform: 'translateY(-6px) scale(1.35)', color, offset: 0.35 },
       { transform: 'translateY(0) scale(1)', color, offset: 0.7 },
       { transform: 'translateY(0) scale(1)' },
     ], { duration: 520, easing: 'ease-out' });
-  }
+  });
 }
 
 // Карточки склада появляются волной: каждая чуть позже соседки.

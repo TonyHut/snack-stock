@@ -30,7 +30,7 @@ export function itemSheet(id, opt = {}) {
     <div class="bc">Barcode: <code id="iBc">${esc(it.barcode || 'none')}</code><label class="btn ghost">${it.barcode ? 'Rescan' : 'Scan'}<input type="file" accept="image/*" capture="environment" id="iBcFile" class="hide"></label></div>
     <div class="two hide" id="iBcType" style="margin-top:6px"><input class="in" id="iBcIn" inputmode="numeric" placeholder="Digits under the barcode"><button class="btn ghost" id="iBcSet">Set</button></div>
     <label class="f">Type</label><div class="seg seg3" id="iCat">${CATS.map(c => `<button data-c="${c}"${it.cat === c ? ' class="on"' : ''}>${c}</button>`).join('')}</div>
-    ${id ? '<p class="note">To change the count use + / − on the list, so it shows in history.</p>' : counterHtml('i', 'in stock now')}
+    ${id ? '<p class="note">To change the count tap the product on the list, so it shows in history.</p>' : counterHtml('i', 'in stock now')}
     <button class="btn wide" id="iOk" style="margin-top:14px">${id ? 'Save' : 'Add item'}</button>
     ${id ? '<button class="btn danger wide" id="iDel" style="margin-top:10px">Delete item</button>' : ''}`);
 
