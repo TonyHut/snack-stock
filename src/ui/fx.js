@@ -26,9 +26,13 @@ export function bumpCount(id, delta) {
 }
 
 // Карточки склада появляются волной: каждая чуть позже соседки.
+// Итерация 10: плавнее — мягкая кривая без «перелёта», дольше и с меньшим сдвигом;
+// анимируем только opacity и transform: их браузер рисует на видеокарте, без дёрганий.
 // Если во время волны список перерисовался (пришли данные из облака), новые карточки
 // подхватывают волну с того же места: отрицательная задержка = «анимация уже идёт столько-то мс».
-const WAVE_MS = 1200;
+const SMOOTH = 'cubic-bezier(.22,1,.36,1)'; // быстро стартует и очень мягко «приземляется»
+const WAVE = { cards: 24, step: 35, dur: 560 };
+const WAVE_MS = WAVE.cards * WAVE.step + WAVE.dur;
 let waveT0 = -Infinity;
 export function waveIn({ resume = false } = {}) {
   const root = document.getElementById('list');
@@ -36,11 +40,11 @@ export function waveIn({ resume = false } = {}) {
   if (!resume) waveT0 = performance.now();
   const passed = performance.now() - waveT0;
   if (passed > WAVE_MS) return;
-  [...root.querySelectorAll('.gc')].slice(0, 30).forEach((el, i) => {
+  [...root.querySelectorAll('.gc')].slice(0, WAVE.cards).forEach((el, i) => {
     el.animate([
-      { opacity: 0, transform: 'translateY(14px) scale(.96)' },
+      { opacity: 0, transform: 'translateY(8px) scale(.985)' },
       { opacity: 1, transform: 'none' },
-    ], { duration: 340, delay: i * 28 - passed, easing: SPRING, fill: 'backwards' });
+    ], { duration: WAVE.dur, delay: i * WAVE.step - passed, easing: SMOOTH, fill: 'backwards' });
   });
 }
 

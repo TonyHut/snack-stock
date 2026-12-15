@@ -58,9 +58,12 @@ button{cursor:pointer;border:0;background:none}
 .fab{position:fixed;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:6;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:7}
 .tabs button{height:60px;font-size:13px;font-weight:600;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative}
-.tabs button.on{color:var(--blue2)}
-.tabs svg{width:24px;height:24px}
-.badge{position:absolute;top:6px;left:calc(50% + 6px);background:var(--red);color:#fff;font-size:11px;border-radius:9px;padding:0 5px;min-width:18px;line-height:18px}
+.tabs button.on{color:var(--ink);font-weight:800}
+/* Итерация 10: активная вкладка — лимонная «пилюля» под иконкой */
+.tabs svg{width:24px;height:24px;box-sizing:content-box;padding:3px 16px;border-radius:16px;transition:background-color .2s ease}
+.tabs button.on svg{background:var(--yel);color:#1e2a16}
+@media(prefers-reduced-motion:reduce){.tabs svg{transition:none}}
+.badge{position:absolute;top:2px;left:calc(50% + 6px);background:var(--red);color:#fff;font-size:11px;border-radius:9px;padding:0 5px;min-width:18px;line-height:18px}
 h2.sec{font-size:22px;margin:8px 0 10px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
 .day{font-size:13px;font-weight:800;color:var(--mut);margin:14px 4px 6px}
@@ -110,17 +113,18 @@ textarea.in{height:140px;padding:10px 12px}
 .scan{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:56px;border-radius:14px;background:var(--yel);color:#1e2a16;font-weight:800;font-size:18px;margin-bottom:10px;cursor:pointer}
 .scan svg{width:28px;height:28px}
 .grp{font-size:20px;font-weight:800;margin:16px 2px 8px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px}
-.gc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;display:flex;flex-direction:column;gap:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:6px}
+.gc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:5px;display:flex;flex-direction:column;gap:3px}
 .gc.low{border-color:var(--red)}
 .gc .gp{width:100%;padding:0;border-radius:10px;overflow:hidden}
-.gc .gp .pic{width:100%;height:auto;aspect-ratio:1;font-size:42px;border-radius:10px}
-.gc .gn{font-weight:600;line-height:1.2;font-size:13px;min-height:2.4em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-align:left;padding:0 2px}
-.gc .gs{font-size:11px;color:var(--red);font-weight:600;padding:0 2px;min-height:1em;margin-top:-4px}
+/* Итерация 10: картинка не квадрат, а пониже (4:3) — карточка ниже примерно на четверть */
+.gc .gp .pic{width:100%;height:auto;aspect-ratio:4/3;font-size:34px;border-radius:9px}
+.gc .gn{font-weight:600;line-height:1.2;font-size:12.5px;min-height:2.4em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-align:left;padding:0 2px}
+.gc .gs{font-size:10.5px;line-height:1.2;color:var(--red);font-weight:600;padding:0 2px;min-height:1.2em;margin-top:-3px}
 .gc .ctl{justify-content:space-between;gap:2px;margin-top:auto}
 /* В компактной карточке кнопки чуть меньше, но зона нажатия остаётся ~40px */
-.gc .pm{width:34px;height:40px;border-radius:10px;font-size:20px}
-.gc .q{min-width:0;flex:1;font-size:20px;padding:0}
+.gc .pm{width:32px;height:36px;border-radius:9px;font-size:19px}
+.gc .q{min-width:0;flex:1;font-size:18px;padding:0}
 .gc.low .q{color:var(--red)}
 .bc{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;color:var(--mut)}
 .bc code{font-size:15px;color:var(--ink);font-weight:600}

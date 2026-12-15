@@ -2,7 +2,7 @@
 import { $ } from '../core/utils.js';
 import { state } from '../core/state.js';
 import { sortedItems, isLow } from '../modules/inventory/inventory.js';
-import { renderStock } from './views/stock.js';
+import { renderStock, resortStock } from './views/stock.js';
 import { renderOrder, resetOrder } from './views/order.js';
 import { renderHist } from './views/history.js';
 import { renderMore } from './views/more.js';
@@ -33,6 +33,9 @@ export function showWarn(t) {
   w.style.display = t ? 'block' : 'none';
 }
 
+// Пересортировать склад и перерисовать (фильтр, поиск)
+export function resort() { resortStock(); render(); }
+
 const VIEWS = ['stock', 'order', 'hist', 'more'];
 export function show(v) {
   state.view = v;
@@ -40,6 +43,7 @@ export function show(v) {
   $('tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   $('fab').classList.toggle('hide', v !== 'stock');
   if (v === 'order') resetOrder();
+  if (v === 'stock') resortStock();
   render();
   scrollTo(0, 0);
   if (v === 'stock') waveIn();
