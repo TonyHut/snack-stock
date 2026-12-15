@@ -126,3 +126,11 @@ scene.getRoot().lookupAll(".qty").stream()
      .forEach(n -> bump(n, delta));
 ```
 А `onSheetRefresh(fn)` — обычный «слушатель» (`Runnable`), который главный экран вызывает после перерисовки.
+
+## Итерация 12 — Promise из callback
+Наш `new Promise(res => c.toBlob(res))` в Java — это `CompletableFuture`, который завершает callback:
+```java
+CompletableFuture<byte[]> f = new CompletableFuture<>();
+canvas.toBlob(bytes -> f.complete(bytes));   // callback-API
+byte[] jpeg = f.join();                      // как наш await
+```
