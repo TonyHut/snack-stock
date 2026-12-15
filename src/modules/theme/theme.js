@@ -2,6 +2,8 @@
 // Тема — это только внешний вид: цвета и форма. Данные склада (snackstock.v1) она не трогает.
 // Добавить тему = новая запись здесь + файл src/styles/themes/<id>.css. Убрать — наоборот.
 
+import { DEMO } from '../../core/demo.js';
+
 const KEY = 'snackstock.theme'; // отдельный ключ, только этот телефон
 
 // bar — цвет полосы браузера/статус-бара (meta theme-color), confetti — цвета конфетти.
@@ -24,6 +26,7 @@ export function loadTheme() {
 
 export function saveTheme(id) {
   const t = themeById(id);
+  if (DEMO) return t; // в демо тему можно посмотреть, но она не запоминается
   try { localStorage.setItem(KEY, t.id); } catch (e) { /* место кончилось — тема просто не запомнится */ }
   return t;
 }

@@ -192,3 +192,8 @@ textarea.in{height:140px;padding:10px 12px}
 /* Кухня (итерация 15) */
 .chip.add{border-style:dashed;color:var(--mut)}
 .wrapchips{flex-wrap:wrap;overflow:visible}
+
+/* Демо-режим (?demo): полоска сверху */
+.demobar{background:var(--ink);color:var(--bg);font-size:13px;font-weight:600;text-align:center;padding:6px 10px;padding-top:calc(6px + env(safe-area-inset-top))}
+.demobar a{color:inherit;text-decoration:underline}
+.demobar:not(.hide)+.top{padding-top:14px}

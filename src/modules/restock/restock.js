@@ -4,16 +4,18 @@
 import { state } from '../../core/state.js';
 import { changeQty } from '../inventory/inventory.js';
 import { defaultMachine } from '../machines/machines.js';
+import { DEMO } from '../../core/demo.js';
 
 const KEY = 'snackstock.run'; // отдельный ключ, основные данные (snackstock.v1) не трогаем
 
 let run = load(); // { machine: 'm1', lines: { itemId: количество } }
 
 function load() {
+  if (DEMO) return { machine: defaultMachine().id, lines: {} }; // в демо список не сохраняется
   try { const r = JSON.parse(localStorage.getItem(KEY)); if (r && r.lines) return r; } catch (e) { /* пусто */ }
   return { machine: defaultMachine().id, lines: {} };
 }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(run)); } catch (e) { /* место кончилось */ } };
+const save = () => { if (DEMO) return; try { localStorage.setItem(KEY, JSON.stringify(run)); } catch (e) { /* место кончилось */ } };
 
 // Строки загрузки: только существующие товары, в порядке добавления
 export const runLines = () =>

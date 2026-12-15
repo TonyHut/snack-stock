@@ -5,6 +5,9 @@ import { state } from './core/state.js';
 import { initStorage, initKitchenStorage, attachCloud, saveLocal, saveLog, saveKitchenLocal, KITCHEN_COLLS } from './core/storage.js';
 import { KITCHEN_KEY } from './core/config.js';
 import { createLocalStorage } from './providers/storage/local.js';
+import { createMemoryStorage } from './providers/storage/memory.js';
+import { DEMO } from './core/demo.js';
+import { sampleStock, sampleKitchen } from './modules/demo/sample.js';
 import { connectClaudeCloud } from './providers/storage/claude-cloud.js';
 import { requestPersistentStorage } from './providers/storage/persist.js';
 import { getFirebase, isFirebaseConfigured } from './providers/firebase/app.js';
@@ -30,9 +33,17 @@ import { initKitchenScan, newKitchenItem } from './ui/sheets/kitchen-scan.js';
 import { initTheme } from './ui/theme.js';
 
 // 1) Данные с телефона — сразу, без ожидания сети
-initStorage(createLocalStorage());
-initKitchenStorage(createLocalStorage(KITCHEN_KEY, ['fridges', 'items', 'logs'])); // кухня — свой ключ
-requestPersistentStorage(); // не ждём ответа: приложение работает в любом случае
+// Демо (?demo): пример в памяти вместо телефона — провайдеры взаимозаменяемы, остальной код не знает разницы
+if (DEMO) {
+  initStorage(createMemoryStorage(sampleStock()));
+  initKitchenStorage(createMemoryStorage(sampleKitchen()));
+  state.mode = 'demo';
+  $('demoBar').classList.remove('hide');
+} else {
+  initStorage(createLocalStorage());
+  initKitchenStorage(createLocalStorage(KITCHEN_KEY, ['fridges', 'items', 'logs'])); // кухня — свой ключ
+  requestPersistentStorage(); // не ждём ответа: приложение работает в любом случае
+}
 
 // 2) Обработчики интерфейса
 initTheme(); // тема — первой, чтобы страница сразу была в нужных цветах
@@ -126,6 +137,7 @@ function stopSync() {
 }
 
 (async () => {
+  if (DEMO) return; // в демо никакого облака и входа: ничего не уходит в базу
   const claudeCloud = await connectClaudeCloud({ onError: onCloudError });
   if (claudeCloud) { startSync(claudeCloud, 'claude'); return; }
   showWarn('');
