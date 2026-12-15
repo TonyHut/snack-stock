@@ -2,6 +2,7 @@
 // Все через Web Animations API (element.animate): без библиотек и без лишних CSS-классов.
 // Если в телефоне включено «Уменьшить движение» — эффекты молча выключаются.
 import { makeParticles, stepParticle, fade } from '../modules/fx/confetti.js';
+import { currentTheme } from './theme.js';
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -54,7 +55,7 @@ export function confetti(x = innerWidth / 2, y = innerHeight * 0.75, n = 90) {
   document.body.append(cv);
   const ctx = cv.getContext('2d');
   ctx.scale(dpr, dpr);
-  let parts = makeParticles(n, x, y);
+  let parts = makeParticles(n, x, y, currentTheme().confetti);
   let last = performance.now();
   const frame = now => {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;

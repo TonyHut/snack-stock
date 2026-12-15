@@ -141,3 +141,10 @@ byte[] jpeg = f.join();                      // как наш await
 for (int i = 0; i < list.size(); i += 4)
     groups.add(list.subList(i, Math.min(i + 4, list.size()))); // в Java край надо ограничить самому
 ```
+
+## Итерация 14 — значение по умолчанию
+Наш `THEMES.find(...) ?? DEFAULT` на Java — `Optional`:
+```java
+Theme t = themes.stream().filter(x -> x.id().equals(id)).findFirst()
+                .orElse(defaultTheme);   // как ?? — запасной вариант, если не нашли
+```

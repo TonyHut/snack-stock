@@ -22,12 +22,14 @@ import { initScanButtons } from './ui/sheets/barcode.js';
 import { initUpdater } from './ui/updater.js';
 import { restockSheet } from './ui/sheets/restock.js';
 import { waveIn } from './ui/fx.js';
+import { initTheme } from './ui/theme.js';
 
 // 1) Данные с телефона — сразу, без ожидания сети
 initStorage(createLocalStorage());
 requestPersistentStorage(); // не ждём ответа: приложение работает в любом случае
 
 // 2) Обработчики интерфейса
+initTheme(); // тема — первой, чтобы страница сразу была в нужных цветах
 initToast();
 initSheet();
 initOrderView();

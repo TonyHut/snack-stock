@@ -1,7 +1,7 @@
 // Сборка: src/ (много модулей) -> dist/ (один index.html + папки ort/ и zx/).
 // Запуск: npm run build
 import { build } from 'esbuild';
-import { readFile, writeFile, mkdir, cp, rm } from 'node:fs/promises';
+import { readFile, readdir, writeFile, mkdir, cp, rm } from 'node:fs/promises';
 
 const OUT = 'dist';
 
@@ -22,8 +22,11 @@ const js = await build({
 });
 const code = js.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 
-// 2) CSS
-const css = await readFile('src/styles/app.css', 'utf8');
+// 2) CSS: общий app.css + все темы из src/styles/themes/ (каждая включается атрибутом data-skin)
+const THEME_DIR = 'src/styles/themes';
+const themeFiles = (await readdir(THEME_DIR)).filter(f => f.endsWith('.css')).sort();
+const css = [await readFile('src/styles/app.css', 'utf8'),
+  ...await Promise.all(themeFiles.map(f => readFile(`${THEME_DIR}/${f}`, 'utf8')))].join('\n');
 
 // 3) Вставляем CSS и JS прямо в HTML
 let html = await readFile('src/index.html', 'utf8');
