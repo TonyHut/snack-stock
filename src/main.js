@@ -10,7 +10,7 @@ import { getFirebase, isFirebaseConfigured } from './providers/firebase/app.js';
 import { onUserChanged } from './providers/firebase/auth.js';
 import { isOnline, onNetworkChange } from './providers/platform/network.js';
 import { connectFirebaseCloud } from './providers/firebase/store.js';
-import { render, renderHistIfOpen, show, showWarn } from './ui/render.js';
+import { render, renderHistIfOpen, show, showWarn, resort } from './ui/render.js';
 import { initToast } from './ui/toast.js';
 import { initSheet } from './ui/sheet.js';
 import { change } from './ui/actions.js';
@@ -42,13 +42,13 @@ document.addEventListener('click', e => {
   if (!t) return;
   if (t.dataset.dq) change(t.dataset.dq, +t.dataset.d);
   else if (t.dataset.open) moveSheet(t.dataset.open);
-  else if (t.dataset.chip) { state.filter = t.dataset.chip; render(); }
+  else if (t.dataset.chip) { state.filter = t.dataset.chip; resort(); }
   else if (t.dataset.act === 'add') itemSheet();
   else if (t.dataset.act === 'bulk') bulkSheet();
   else if (t.dataset.act === 'run') restockSheet();
   else if (t.dataset.v) show(t.dataset.v);
 });
-$('q').oninput = render;
+$('q').oninput = resort;
 // iPhone показывает :active (кнопка «проседает») только если на странице есть слушатель touchstart
 document.addEventListener('touchstart', () => {}, { passive: true });
 

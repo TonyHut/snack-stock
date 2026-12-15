@@ -12,6 +12,11 @@ export const isLow = it => it.qty <= LOW_STOCK;
 export const sortedItems = () =>
   Object.values(state.items).sort((a, b) => (isLow(b) - isLow(a)) || a.name.localeCompare(b.name));
 
+// Сравнение для sort: больше штук — выше, при равенстве — по алфавиту.
+// qtyOf(it) — откуда брать количество (по умолчанию текущее it.qty).
+export const byQtyDesc = (qtyOf = it => it.qty) => (a, b) =>
+  (qtyOf(b) - qtyOf(a)) || a.name.localeCompare(b.name);
+
 export const findByBarcode = (code, exceptId) =>
   Object.values(state.items).find(x => x.barcode === code && x.id !== exceptId);
 

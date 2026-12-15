@@ -108,3 +108,11 @@ t.setInterpolator(Interpolator.SPLINE(.34, 1.56, .64, 1)); // та же «пру
 t.play();
 ```
 Конфетти — `AnimationTimer` с методом `handle(now)`: это аналог нашего `requestAnimationFrame` (вызывается каждый кадр).
+
+## Итерация 10 — сортировка
+Наш `(a, b) => (b.qty - a.qty) || a.name.localeCompare(b.name)` в Java — это `Comparator`:
+```java
+items.sort(Comparator.comparingInt(Item::qty).reversed()
+                     .thenComparing(Item::name));
+```
+`.thenComparing` делает то же, что наш `||`: второе правило только при равенстве первого.
