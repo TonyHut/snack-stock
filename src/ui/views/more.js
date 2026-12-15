@@ -10,6 +10,7 @@ import { renderAccount } from './account.js';
 const WHERE = {
   claude: 'Your data is saved to your Claude account, so it is the same on every device where you open this page. Download a backup now and then anyway.',
   firebase: 'Your data is saved in your online account, so it is the same on every device where you sign in. Download a backup now and then anyway.',
+  demo: 'This is a demo with example items. You can tap everything, but nothing is saved: reload the page and the example starts over.',
   local: 'Your data is saved on this device only. Download a backup regularly so nothing is lost.',
 };
 

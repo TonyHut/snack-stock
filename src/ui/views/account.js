@@ -11,7 +11,7 @@ import { render } from '../render.js';
 let shownFor; // для кого уже нарисована карточка — чтобы не стирать то, что человек печатает
 
 export function renderAccount() {
-  const on = isFirebaseConfigured() && state.mode !== 'claude';
+  const on = isFirebaseConfigured() && state.mode !== 'claude' && state.mode !== 'demo';
   $('acct').classList.toggle('hide', !on);
   $('acctHint').classList.toggle('hide', !on || !state.authReady || !!state.user);
   if (!on || !state.authReady) return;

@@ -159,3 +159,13 @@ Map<String, List<Event>> recentEventsByDay(int limit, Map<String, List<Event>> l
 ## Итерация 16 — обрезка по краю
 В Java Swing то же самое: компонент внутри `JScrollPane` рисуется только в пределах видимой области (clip).
 Тень «за краем» пропадёт — нужен отступ: `panel.setBorder(BorderFactory.createEmptyBorder(0, 0, 5, 4));`
+## Итерация 17 — интерфейс и «пустая» реализация
+Наш `createMemoryStorage` на Java — ещё одна реализация того же интерфейса:
+```java
+interface Storage { Data load(); void save(Data d); }
+class MemoryStorage implements Storage {          // для демо
+    private final Data seed; MemoryStorage(Data s) { seed = s; }
+    public Data load() { return seed; }
+    public void save(Data d) { /* ничего: демо не сохраняется */ }
+}
+```
