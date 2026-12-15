@@ -2,8 +2,8 @@
 import { $, esc } from '../../core/utils.js';
 import { state } from '../../core/state.js';
 import { CATS, LOW_STOCK, ORDER_DEFAULT } from '../../core/config.js';
-import { defaultLine, orderText, whatsappUrl, needsOrder, byQtyAsc, pickedLines } from '../../modules/order/order.js';
-import { cardFiles } from '../../modules/order/card.js';
+import { defaultLine, orderText, whatsappUrl, needsOrder, byQtyAsc, pickedLines, photoGroups } from '../../modules/order/order.js';
+import { collageFiles } from '../../modules/order/card.js';
 import { shareFiles, canShareFiles, downloadFiles } from '../../providers/platform/share.js';
 import { picHtml } from '../pic.js';
 import { copy } from '../clipboard.js';
@@ -67,11 +67,11 @@ async function renderPhotos() {
   const my = ++job;
   if (!lines.length) { setPhotos([]); $('ordPhotos').innerHTML = '<p class="note">Tick items above — their photo cards appear here.</p>'; return; }
   $('ordPhotos').innerHTML = '<p class="note">Making photo cards…</p>';
-  const made = await cardFiles(lines).catch(() => null);
+  const made = await collageFiles(photoGroups(lines)).catch(() => null);
   if (my !== job) return; // пока рисовали, выбор поменялся — эти карточки уже не нужны
   if (!made) { $('ordPhotos').innerHTML = '<p class="note">Could not make photo cards.</p>'; return; }
   setPhotos(made);
-  $('ordPhotos').innerHTML = urls.map((u, i) => `<img src="${u}" alt="${esc(lines[i].it.name)}">`).join('');
+  $('ordPhotos').innerHTML = urls.map((u, i) => `<img src="${u}" alt="Photo ${i + 1}">`).join('');
   btn.textContent = canShareFiles(files) ? `Share ${files.length} photo${files.length > 1 ? 's' : ''}` : `Save ${files.length} photo${files.length > 1 ? 's' : ''}`;
 }
 function setPhotos(f) {

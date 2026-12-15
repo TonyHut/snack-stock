@@ -1,5 +1,5 @@
 // Модуль заказа: из списка товаров делает текст закупки и ссылку WhatsApp.
-import { ORDER_DEFAULT } from '../../core/config.js';
+import { ORDER_DEFAULT, CATS } from '../../core/config.js';
 import { pad } from '../../core/utils.js';
 import { isLow } from '../inventory/inventory.js';
 
@@ -29,3 +29,29 @@ export function orderText(items, ord, date = new Date()) {
 }
 
 export const whatsappUrl = text => 'https://wa.me/?text=' + encodeURIComponent(text);
+
+// ── Фото-коллажи ──────────────────────────────────────────────
+
+export const PER_PHOTO = 4; // сколько товаров на одном фото (2×2)
+
+// «Семья» товара: тип + первое слово названия. «Red Bull 250» и «Red Bull Sugarfree» → drink|red,
+// «Water still» и «Water sparkling» → drink|water. Так похожие оказываются рядом.
+export const familyOf = it =>
+  `${CATS.indexOf(it.cat) < 0 ? CATS.length : CATS.indexOf(it.cat)}|${(String(it.name).toLowerCase().match(/[\p{L}\p{N}]+/u) || [''])[0]}`;
+
+// Разложить отмеченные строки по фото: похожие подряд, по PER_PHOTO на фото, остаток — на последнем.
+// 7 → [4, 3], 9 → [4, 4, 1]. Внутри типа сначала большие семьи — меньше шансов, что семья разорвётся.
+export function photoGroups(lines) {
+  const size = {};
+  for (const l of lines) size[familyOf(l.it)] = (size[familyOf(l.it)] || 0) + 1;
+  const sorted = [...lines].sort((a, b) => {
+    const fa = familyOf(a.it), fb = familyOf(b.it);
+    return fa.split('|')[0] - fb.split('|')[0]           // тип: Snack, Drink, Other
+      || size[fb] - size[fa]                              // большие семьи раньше
+      || fa.localeCompare(fb)                             // одна семья — вместе
+      || a.it.name.localeCompare(b.it.name);
+  });
+  const groups = [];
+  for (let i = 0; i < sorted.length; i += PER_PHOTO) groups.push(sorted.slice(i, i + PER_PHOTO));
+  return groups;
+}

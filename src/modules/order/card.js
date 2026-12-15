@@ -1,4 +1,4 @@
-// Фотокарточка товара для заказа: фото + название + «× N» на одной картинке (PNG/JPEG).
+// Фото для заказа: коллаж до 4 карточек товаров (фото + название + «× N») на одной картинке JPEG.
 // Рисуем на canvas в памяти — на страницу он не попадает, поэтому это модуль, а не UI.
 import { cv } from '../../core/image.js';
 
@@ -42,9 +42,13 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-// Рисует карточку и возвращает canvas
-export async function drawCard(it, n) {
-  const c = cv(W, H), ctx = c.getContext('2d');
+// Рисует одну карточку товара в прямоугольнике x, y, ширина w (высота — по пропорции W:H)
+async function drawCell(ctx, it, n, x, y, w) {
+  const s = w / W; // масштаб: вся геометрия ниже — в «единицах» карточки 600×760
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, W, H);
 
@@ -55,10 +59,10 @@ export async function drawCard(it, n) {
     const pad = it.cut ? 30 : 0;
     const bw = W - pad * 2, bh = PH - pad * 2;
     const k = it.cut ? Math.min(bw / img.width, bh / img.height) : Math.max(bw / img.width, bh / img.height);
-    const w = img.width * k, h = img.height * k;
+    const w2 = img.width * k, h2 = img.height * k;
     ctx.save();
     ctx.beginPath(); ctx.rect(0, 0, W, PH); ctx.clip();
-    ctx.drawImage(img, (W - w) / 2, (PH - h) / 2, w, h);
+    ctx.drawImage(img, (W - w2) / 2, (PH - h2) / 2, w2, h2);
     ctx.restore();
   } else {
     ctx.fillStyle = '#f1f2d6';
@@ -89,6 +93,32 @@ export async function drawCard(it, n) {
   const lines = wrap(ctx, it.name, W - 60, 3);
   const lh = 60, top = PH + (H - PH - lines.length * lh) / 2 + 46;
   lines.forEach((l, i) => ctx.fillText(l, 30, top + i * lh));
+  ctx.restore();
+}
+
+// Где стоят карточки на коллаже: 1 — одна крупная, 2 — рядом, 3–4 — сетка 2×2 (третья по центру снизу).
+// Возвращает размер холста и [x, y] для каждой карточки; ширина карточки — cw.
+const GAP = 14;
+export function collageLayout(count) {
+  if (count === 1) return { w: 900, h: 900 * H / W, cw: 900, at: [[0, 0]] };
+  const cw = W, ch = H, rows = count <= 2 ? 1 : 2;
+  const w = cw * 2 + GAP * 3, h = ch * rows + GAP * (rows + 1);
+  const at = [];
+  for (let i = 0; i < count; i++) {
+    const r = Math.floor(i / 2), inRow = Math.min(2, count - r * 2);
+    const x0 = (w - (inRow * cw + (inRow - 1) * GAP)) / 2; // неполный ряд — по центру
+    at.push([x0 + (i % 2) * (cw + GAP), GAP + r * (ch + GAP)]);
+  }
+  return { w, h, cw, at };
+}
+
+// Рисует коллаж из строк заказа [{ it, n }] (до 4 штук) и возвращает canvas
+export async function drawCollage(group) {
+  const L = collageLayout(group.length);
+  const c = cv(L.w, L.h), ctx = c.getContext('2d');
+  ctx.fillStyle = '#e4e4cf';
+  ctx.fillRect(0, 0, L.w, L.h);
+  for (const [i, { it, n }] of group.entries()) await drawCell(ctx, it, n, L.at[i][0], L.at[i][1], L.cw);
   return c;
 }
 
@@ -96,16 +126,15 @@ export async function drawCard(it, n) {
 export const toBlob = (c, type = 'image/jpeg', q = 0.88) =>
   new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('toBlob failed')), type, q));
 
-// Имя файла из названия товара: «Snickers 50g» → «snickers-50g.jpg»
-export const cardFileName = (it, i) =>
-  `${String(i + 1).padStart(2, '0')}-${String(it.name).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'item'}.jpg`;
+// Имя файла: «list-1-of-3.jpg»
+export const collageFileName = (i, total) => `list-${i + 1}-of-${total}.jpg`;
 
-// Все карточки заказа как файлы — их можно отдать в «Поделиться»
-export async function cardFiles(lines) {
+// Все коллажи заказа как файлы — их можно отдать в «Поделиться». groups — из photoGroups()
+export async function collageFiles(groups) {
   const files = [];
-  for (const [i, { it, n }] of lines.entries()) {
-    const blob = await toBlob(await drawCard(it, n));
-    files.push(new File([blob], cardFileName(it, i), { type: 'image/jpeg' }));
+  for (const [i, g] of groups.entries()) {
+    const blob = await toBlob(await drawCollage(g));
+    files.push(new File([blob], collageFileName(i, groups.length), { type: 'image/jpeg' }));
   }
   return files;
 }
