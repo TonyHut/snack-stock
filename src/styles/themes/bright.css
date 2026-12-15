@@ -35,3 +35,5 @@
 [data-skin=bright] .sheet{border:2px solid var(--line);border-bottom:0;border-radius:26px 26px 0 0}
 [data-skin=bright] .sheet-bg{background:rgba(40,20,80,.45)}
 [data-skin=bright] .toast{border:2px solid #1B1B1F;box-shadow:var(--pop)}
+/* Тень чипсов не обрезается: у .chips прокрутка (overflow), поэтому даём место под тень */
+[data-skin=bright] .chips{padding:0 4px 5px 0}

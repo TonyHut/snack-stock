@@ -155,3 +155,7 @@ Theme t = themes.stream().filter(x -> x.id().equals(id)).findFirst()
 Map<String, List<Event>> recentEventsByDay(int limit) { return recentEventsByDay(limit, state.logs); }
 Map<String, List<Event>> recentEventsByDay(int limit, Map<String, List<Event>> logs) { /* ... */ }
 ```
+
+## Итерация 16 — обрезка по краю
+В Java Swing то же самое: компонент внутри `JScrollPane` рисуется только в пределах видимой области (clip).
+Тень «за краем» пропадёт — нужен отступ: `panel.setBorder(BorderFactory.createEmptyBorder(0, 0, 5, 4));`
