@@ -82,7 +82,7 @@ export function itemSheet(id, opt = {}) {
   if ($('iLink')) $('iLink').onchange = () => {
     const v = $('iLink').value; if (!v) return;
     const x = state.items[v]; if (!x) return;
-    saveItem({ ...x, barcode: it.barcode });
+    saveItem({ ...x, barcode: it.barcode }, { keepQty: true });
     closeSheet(); render();
     toast(`Barcode attached to ${x.name}`);
     moveSheet(v);
@@ -95,7 +95,7 @@ export function itemSheet(id, opt = {}) {
     it.name = name;
     it.icon = it.icon || guess(name).icon;
     if (!id) it.qty = qty();
-    saveItem(it);
+    saveItem(it, { keepQty: !!id }); // правка: количество не трогаем — его мог поменять другой человек
     closeSheet(); render();
     if (!id) confetti();
     toast(id ? 'Saved' : `Added ${name} · ${it.qty}`);

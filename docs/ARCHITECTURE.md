@@ -7,8 +7,9 @@ src/
   core/                ядро, ни от чего не зависит (кроме себя)
     config.js          константы (ключ хранилища, категории, порог «мало», количество заказа по умолчанию, пути к WASM)
     state.js           единое состояние приложения { items, logs, mode, filter, view, kitchen, kFilter, histOf }
-    storage.js         фасад хранения: saveItem / deleteItem / saveLog → провайдеры;
-                       кухня: saveKitchenDoc / saveKitchenLog (свой локальный ключ, свои коллекции в облаке)
+    storage.js         фасад хранения → провайдеры: saveItem / deleteItem, bumpItem («прибавь d»), setItemQty (пересчёт),
+                       addEvent / removeEvent (одно событие истории), uploadEvents; кухня — то же с Kitchen в имени
+                       (свой локальный ключ, свои коллекции в облаке). STOCK_COLLS / KITCHEN_COLLS — имена коллекций
     utils.js           $, esc, uid, pad, monthKey
     utils.js: hasPhoto — можно ли показать фото товара (data URL или фото примера demo/*.jpg)
     demo.js            DEMO = открыто ли по ссылке с ?demo (одно место, где это решается)
@@ -23,6 +24,7 @@ src/
     firebase/app.js         подключение к Firebase по конфигу из core/config.js (+ эмуляторы на localhost/?emu)
     firebase/auth.js        вход: email + пароль
     firebase/store.js       база Firestore: склад пользователя + адаптер под cloud-sync
+    storage/flags.js        отметки «уже сделано на этом телефоне» (snackstock.done.*): перенос истории — один раз
     storage/persist.js      просьба к браузеру не удалять данные (navigator.storage.persist)
     product-info/openfoodfacts.js  справочник товаров: штрихкод -> название, тип, фото (Open Food Facts)
     platform/download.js    сохранить файл (Claude downloads или обычное скачивание)
@@ -39,7 +41,7 @@ src/
     inventory/         остатки, изменение с историей и undo, поиск по штрихкоду, массовое добавление, guess
     order/             текст закупки, ссылка WhatsApp, сортировка «меньше → выше», раскладка по фото (photoGroups);
                        card.js — коллаж до 4 карточек (фото + название + «× N») на canvas → файл JPEG
-    history/           события по дням
+    history/           события по дням; sync.js — история из облачных событий (mergeEvents), перенос старой (missingEntries)
     backup/            JSON-копия и восстановление
     machines/          список автоматов и автомат по умолчанию (пока один, из config.js)
     restock/           «загрузка автомата»: список что беру (сохраняется в snackstock.run), списать всё разом с Undo
@@ -107,7 +109,8 @@ localStorage, ключ `snackstock.v1`: `{ items, logs }`.
   - `items[id] = { id, name, fridge, qty, icon, photo, cut, barcode, created, upd }` — как товар склада, но вместо `cat` — `fridge`.
   - `logs['YYYY-MM'] = [{ id, t, item, name, fridge, d, after, k: 'in'|'out'|'count', by? }]`,
     `by = { uid, name }` — кто изменил (есть, если человек вошёл). Нужен для ролей в следующей итерации.
-Облако Claude: документы `items/<id>` и `log/<YYYY-MM>` = `{ entries: [...] }`; кухня — `kitchen/<id>`, `fridges/<id>`, `klog/<YYYY-MM>`.
+Облако Claude: документы `items/<id>` и `events/<id>` (событие истории); кухня — `kitchen/<id>`, `fridges/<id>`, `kevents/<id>`.
+До итерации 24 история была `log/<YYYY-MM>` / `klog/<YYYY-MM>` = `{ entries: [...] }` — теперь только читается один раз для переноса.
 Backup: `{ app: 'snack-stock', v: 1, at, items, logs, kitchen? }`. `kitchen` есть с итерации 15; в старых копиях его нет —
 тогда при восстановлении кухня не трогается.
 Меняешь формат → добавь миграцию и подними версию.
@@ -116,10 +119,12 @@ Firestore (тот же формат товаров и истории, плюс �
 ```
 workspaces/{wsId}                 { name, owner, members: { uid: 'owner'|'editor'|'viewer' }, created }
 workspaces/{wsId}/items/{itemId}  товар
-workspaces/{wsId}/log/{YYYY-MM}   { entries: [...] }
+workspaces/{wsId}/events/{id}     событие истории склада (с итерации 24), поля как в logs
+workspaces/{wsId}/log/{YYYY-MM}   { entries: [...] } — старая история, только для переноса
 workspaces/{wsId}/kitchen/{id}    продукт кухни
 workspaces/{wsId}/fridges/{id}    холодильник
-workspaces/{wsId}/klog/{YYYY-MM}  { entries: [...] } история кухни
+workspaces/{wsId}/kevents/{id}    событие истории кухни (с итерации 24)
+workspaces/{wsId}/klog/{YYYY-MM}  { entries: [...] } — старая история кухни, только для переноса
 workspaces/{wsId}/errors/{id}     ошибка { id, t, code, msg, tech, stack, where, screen, user, uid, ua, ver }
 ```
 Кухня лежит в своих коллекциях, чтобы потом выдать права отдельно (например, повару — только кухню).
@@ -167,11 +172,24 @@ workspaces/{wsId}/errors/{id}     ошибка { id, t, code, msg, tech, stack, 
 ## Синхронизация с облаком
 `main.js` выбирает облако: внутри артефакта — облако Claude, иначе после входа — Firebase.
 Оба подключаются через `providers/storage/cloud-sync.js` (паттерн «адаптер»): облако должно уметь
-`doc(path).set/delete` и `collection(name).onSnapshot`. Поэтому новое облако = новый адаптер, а логика та же.
+`doc(path).set/delete`, по желанию `doc(path).patch(поля, inc)`, и `collection(name, { since }).onSnapshot`.
+Поэтому новое облако = новый адаптер, а логика та же.
 - Всегда пишем и в localStorage, и в облако. Офлайн — Firestore копит изменения и досылает сам.
 - Первый вход, а облако пустое → товары с телефона заливаются в облако.
 - Облако не пустое → облако главнее, телефон получает его данные.
 - Выход → данные с телефона стираются (они остаются в аккаунте).
+
+### Работа вдвоём (итерация 24)
+Раньше два человека затирали друг друга: остаток уходил готовым числом («стало 9»), а история месяца — целым списком.
+- **Количество** — `patch` с `inc: { qty: d }` → в Firestore `increment(d)`: сервер сам складывает правки.
+  Двое офлайн списали по 1 из 10 → после связи 8 (проверено на эмуляторе). Пересчёт полки (`count`) — точное число.
+  Правка товара (название, фото, штрихкод) отправляет всё, кроме `qty`. Облако без `patch` (Claude) — пишем целиком, как раньше.
+- **История** — событие = документ `events/<id>`. Undo = удалить этот документ. Ничего не перезаписывается.
+- При открытии слушаем события за `HISTORY_SYNC_DAYS` (92) дней (`where t >= since`): иначе каждый запуск читал бы
+  всю историю за годы, а за чтения Firebase берёт деньги. Старше — остаётся на телефоне (`mergeEvents`).
+- **Перенос**: один раз на телефон и склад (`snackstock.done.events.<uid>`) — все события с телефона + старые
+  `log/<месяц>` → отдельные документы. Повтор безопасен (id события = id документа).
+- Backup → Restore заливает события копии; события из облака, которых нет в копии, остаются.
 
 ## Сборка
 esbuild собирает `src/main.js` со всеми import-ами в один IIFE-скрипт и вклеивает его и CSS

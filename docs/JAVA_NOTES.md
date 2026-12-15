@@ -211,3 +211,12 @@ if (r instanceof ScanResult(String code, String why) && code.isEmpty()) showReas
 record Manifest(String name, String start_url, String display) {}
 Manifest m = new ObjectMapper().readValue(new File("manifest.webmanifest"), Manifest.class);
 ```
+
+## Итерация 24 — тест
+`node:test` + `assert` — это JUnit на Java:
+```java
+@Test void takeOneSendsIncrement() {
+    inventory.changeQty("i1", -1);
+    assertEquals(Map.of("qty", -1), fakeCloud.lastPatch().inc());
+}
+```
