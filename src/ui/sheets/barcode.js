@@ -7,6 +7,7 @@ import { openSheet, closeSheet } from '../sheet.js';
 import { toast, hideToast } from '../toast.js';
 import { moveSheet } from './move.js';
 import { itemSheet } from './item.js';
+import { cameraHelp, guardScan } from './camera-help.js';
 
 export function handleCode(code) {
   const hit = findByBarcode(code);
@@ -46,4 +47,7 @@ export function typeCodeSheet(why, onCode = handleCode) {
 export function initScanButtons() {
   $('scanFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) scanFile(f); };
   $('typeCode').onclick = () => typeCodeSheet('');
+  const help = { onFile: f => scanFile(f), onType: () => typeCodeSheet('') };
+  $('camHelp').onclick = () => cameraHelp(help);
+  guardScan($('scanFile'), help);
 }

@@ -23,6 +23,8 @@ import { moveSheet } from './ui/sheets/move.js';
 import { itemSheet } from './ui/sheets/item.js';
 import { bulkSheet } from './ui/sheets/bulk.js';
 import { initScanButtons } from './ui/sheets/barcode.js';
+import { showInAppBar } from './ui/sheets/camera-help.js';
+import { watchCamera } from './providers/platform/camera.js';
 import { initUpdater } from './ui/updater.js';
 import { restockSheet } from './ui/sheets/restock.js';
 import { waveIn } from './ui/fx.js';
@@ -75,6 +77,8 @@ initOrderView();
 initMoreView();
 initScanButtons();
 initKitchenScan();
+watchCamera(); // узнать, не запрещена ли камера (не ждём ответа)
+showInAppBar(); // открыто внутри мессенджера -> подсказка открыть в браузере
 
 // Один обработчик кликов на всё приложение (делегирование событий):
 // кнопки помечены data-атрибутами, а мы смотрим, какой атрибут у нажатой.
