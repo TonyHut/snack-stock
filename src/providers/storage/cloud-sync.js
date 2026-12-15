@@ -4,6 +4,7 @@
 // Конкретное облако (Claude, Firebase) передаёт сюда объект db с методами:
 //   db.doc(path).set(data) / .delete()
 //   db.collection(name).onSnapshot(onNext, onError) -> (необязательно) функция отписки
+// onError(вид, ошибка): вид — 'write' | 'quota' | 'read'.
 // Это паттерн «адаптер»: разные облака подгоняем под один интерфейс.
 
 export function createCloudSync(db, onError) {
@@ -14,7 +15,7 @@ export function createCloudSync(db, onError) {
     if (busy[path]) { pend[path] = data; return; }
     busy[path] = true;
     try { data === null ? await db.doc(path).delete() : await db.doc(path).set(data); }
-    catch (e) { console.warn('cloud write failed', path, e); onError(e && (e.code === 'quota_exceeded' || e.code === 'resource-exhausted') ? 'quota' : 'write'); }
+    catch (e) { console.warn('cloud write failed', path, e); onError(e && (e.code === 'quota_exceeded' || e.code === 'resource-exhausted') ? 'quota' : 'write', e); }
     busy[path] = false;
     if (path in pend) { const d = pend[path]; delete pend[path]; put(path, d); }
   }
@@ -46,7 +47,7 @@ export function createCloudSync(db, onError) {
         else if (pend[p]) n[k] = pend[p]; else delete n[k];
       }
       if (o.kind === 'log' || server || Object.keys(n).length) o.onData(n);
-    }, e => { console.warn('cloud read failed', name, e); o.onFail?.(e); }));
+    }, e => { console.warn('cloud read failed', name, e); onError('read', e); o.onFail?.(e); }));
   }
 
   // h: { onSlow, onOnline, onFail, hasLocalItems, uploadAll, onItems(items), onLogs(logs) }

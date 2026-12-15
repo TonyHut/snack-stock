@@ -182,3 +182,11 @@ boolean ok = p.matches("demo/[\\w-]+\\.jpg");   // matches() проверяет 
 int argb = (alpha << 24) | (r << 16) | (g << 8) | b;   // alpha 0 — прозрачно, 255 — видно
 img.setRGB(x, y, argb);
 ```
+
+## Итерация 20 — издатель и подписчики
+`onReport(fn)` на Java — список слушателей (паттерн Observer):
+```java
+List<Consumer<ErrorRecord>> subs = new ArrayList<>();
+void onReport(Consumer<ErrorRecord> fn) { subs.add(fn); }
+void report(ErrorRecord rec) { for (var fn : List.copyOf(subs)) fn.accept(rec); }
+```

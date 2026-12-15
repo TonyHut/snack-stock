@@ -103,6 +103,7 @@
       <button class="btn ghost wide" id="impBtn" style="margin-top:8px">Restore pasted backup</button>
       <p class="note" id="impMsg"></p>
     </div>
+    <div class="card hide" id="errs"></div>
   </section>
 </main>
 
@@ -118,6 +119,7 @@
 
 <div class="sheet-bg" id="sbg"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+<div class="etoast" id="etoast" role="alert"><div><b id="emsg"></b><small id="ecode"></small></div><button id="ex" aria-label="Close">×</button></div>
 <div class="toast" id="toast"><span id="tmsg"></span><button id="tundo">Undo</button></div>
 
 <script type="module" src="main.js"></script>

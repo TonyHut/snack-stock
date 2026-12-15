@@ -1,5 +1,6 @@
 // Модуль сканера: читает штрихкод с фотографии через библиотеку zxing (WASM).
 // Библиотека тяжёлая, поэтому грузится только при первом сканировании.
+import { report } from '../../core/errors.js';
 import { ASSETS } from '../../core/config.js';
 import { cv, loadImg, loadScript } from '../../core/image.js';
 
@@ -46,5 +47,5 @@ export async function scanCode(file) {
       if (hit) return hit.text.trim();
     }
     return '';
-  } catch (e) { console.warn('scan failed', e); return ''; }
+  } catch (e) { report(e, { code: 'ERR-SCAN-01', quiet: true }); return ''; } // quiet: на экране и так «не нашли»
 }

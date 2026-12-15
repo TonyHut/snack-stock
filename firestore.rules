@@ -45,6 +45,17 @@ service cloud.firestore {
         allow read: if canRead(wsId);
         allow write: if canWrite(wsId);
       }
+      // Журнал ошибок (итерация 20). Записать ошибку может любой участник склада (даже viewer),
+      // только новую и только от своего имени; читать и чистить — только владелец. Менять записи нельзя.
+      match /errors/{errId} {
+        allow read, delete: if canRead(wsId) && role(wsId) == 'owner';
+        allow create: if canRead(wsId)
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['id', 't', 'code', 'msg', 'tech', 'stack', 'where', 'screen', 'user', 'uid', 'ua', 'ver'])
+          && request.resource.data.stack.size() <= 3000
+          && request.resource.data.tech.size() <= 2000;
+        allow update: if false;
+      }
     }
 
     // Всё остальное закрыто
