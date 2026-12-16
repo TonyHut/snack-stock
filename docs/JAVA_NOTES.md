@@ -250,3 +250,10 @@ void changeQty(String wsId, String itemId, int delta) { ... }
   @OneToOne(fetch = FetchType.LAZY) Photo photo; }      // фото грузится, только когда его попросят
 @Entity class Photo { @Id String itemId; @Lob String data; boolean cut; }
 ```
+
+## Итерация 29 — сначала скопировать, потом удалить
+В Java то же самое делают в транзакции: если запись фото упала, откатывается и правка товара.
+```java
+@Transactional void movePhoto(Item it) { photos.save(new Photo(it.id(), it.photo())); items.save(it.withoutPhoto()); }
+```
+У нас транзакции между двумя документами с телефона нет, поэтому просто ждём «да» на первый шаг.

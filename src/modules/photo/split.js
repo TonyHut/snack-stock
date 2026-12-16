@@ -28,3 +28,6 @@ export function joinPhotos(items, pics = {}) {
 
 // Товары в облаке, у которых фото ещё внутри (до итерации 28) — их надо перенести в photos/<id>
 export const withInlinePhoto = items => Object.values(items).filter(it => 'photo' in it || 'cut' in it);
+
+// Фото товаров с телефона в виде pics (id -> { photo, cut }) — запасной вариант, если фото из облака не читаются
+export const photosOf = items => Object.fromEntries(Object.values(items).filter(it => it.photo).map(it => [it.id, { photo: it.photo, cut: !!it.cut }]));
