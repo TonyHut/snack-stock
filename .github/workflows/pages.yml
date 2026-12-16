@@ -35,6 +35,9 @@ jobs:
           distribution: temurin
           java-version: 21
       - run: npm run test:rules
+      # Проверки «как настоящий человек» (итерация 35): эмулятор + сайт + браузер Chromium, два «телефона»
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
       - run: npm run build
       - name: Проверить, что все файлы на месте
         run: |
