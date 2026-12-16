@@ -257,3 +257,9 @@ void changeQty(String wsId, String itemId, int delta) { ... }
 @Transactional void movePhoto(Item it) { photos.save(new Photo(it.id(), it.photo())); items.save(it.withoutPhoto()); }
 ```
 У нас транзакции между двумя документами с телефона нет, поэтому просто ждём «да» на первый шаг.
+
+## Итерация 30 — поведение по платформе
+На сервере Java то же решают по заголовку User-Agent, но лучше — флагом от клиента или отдельной стратегией:
+```java
+CameraGuard guard = ua.contains("iPhone") ? CameraGuard.NONE : new TimeoutGuard(Duration.ofSeconds(3));
+```
