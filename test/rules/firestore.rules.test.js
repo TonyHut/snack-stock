@@ -86,3 +86,18 @@ test('холодильник: правильный — можно, с чужим
   await assertSucceeds(setDoc(doc(db, `${W}/fridges/f1`), { id: 'f1', name: 'Fridge 1', created: 1 }));
   await assertFails(setDoc(doc(db, `${W}/fridges/f2`), { id: 'f2', name: 'Fridge 2', x: 1 }));
 });
+
+// --- Фото отдельно от товара (итерация 28) ---
+test('фото: owner пишет и удаляет, viewer только читает, кривое — нельзя', async () => {
+  const db = as(OWNER), pic = { photo: 'data:image/jpeg;base64,AAAA', cut: false };
+  await assertSucceeds(setDoc(doc(db, `${W}/photos/i1`), pic));
+  await assertSucceeds(setDoc(doc(db, `${W}/kphotos/k1`), { photo: 'data:x' }));
+  await assertSucceeds(getDoc(doc(as(VIEWER), `${W}/photos/i1`)));
+  await assertFails(setDoc(doc(as(VIEWER), `${W}/photos/i1`), pic));
+  await assertFails(getDoc(doc(as(STRANGER), `${W}/photos/i1`)));
+  await assertFails(setDoc(doc(db, `${W}/photos/i2`), { ...pic, name: 'x' }));        // чужое поле
+  await assertFails(setDoc(doc(db, `${W}/photos/i2`), { photo: '' }));                 // пустое фото
+  await assertFails(setDoc(doc(db, `${W}/photos/i2`), { photo: 'x'.repeat(400001) })); // слишком большое
+  await assertFails(setDoc(doc(db, `${W}/photos/i2`), { photo: 'x', cut: 'yes' }));
+  await assertSucceeds(deleteDoc(doc(db, `${W}/photos/i1`)));
+});

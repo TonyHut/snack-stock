@@ -15,7 +15,8 @@ service cloud.firestore {
     function str(v, max) { return v is string && v.size() <= max; }
     function optStr(d, k, max) { return !(k in d) || str(d[k], max); }
     function optNum(d, k) { return !(k in d) || d[k] is number; }
-    // Товар склада и продукт кухни (у кухни fridge вместо cat). photo — картинка data URL, до ~400 КБ.
+    // Товар склада и продукт кухни (у кухни fridge вместо cat).
+    // photo/cut с итерации 28 лежат в photos/<id>; в товаре их ещё принимаем от старых версий приложения на телефонах.
     function validItem(d, id) {
       return d.keys().hasOnly(['id', 'name', 'cat', 'qty', 'icon', 'photo', 'cut', 'barcode', 'created', 'upd', 'fridge'])
         && (!('id' in d) || d.id == id)
@@ -24,6 +25,10 @@ service cloud.firestore {
         && optStr(d, 'cat', 32) && optStr(d, 'fridge', 64) && optStr(d, 'icon', 16) && optStr(d, 'barcode', 64)
         && optStr(d, 'photo', 400000) && (!('cut' in d) || d.cut is bool)
         && optNum(d, 'created') && optNum(d, 'upd');
+    }
+    // Фото товара (итерация 28): photos/<id> и kphotos/<id>, id = id товара. photo — картинка data URL, до ~400 КБ.
+    function validPhoto(d) {
+      return d.keys().hasOnly(['photo', 'cut']) && str(d.photo, 400000) && d.photo.size() > 0 && (!('cut' in d) || d.cut is bool);
     }
     function validFridge(d, id) {
       return d.keys().hasOnly(['id', 'name', 'created']) && d.id == id && str(d.name, 60) && optNum(d, 'created');
@@ -87,6 +92,11 @@ service cloud.firestore {
         allow create, update: if canWrite(wsId) && validItem(request.resource.data, itemId);
         allow delete: if canWrite(wsId);
       }
+      match /photos/{itemId} {      // фото товара склада (итерация 28)
+        allow read: if canRead(wsId);
+        allow create, update: if canWrite(wsId) && validPhoto(request.resource.data);
+        allow delete: if canWrite(wsId);
+      }
       match /log/{month} {          // старая история (до итерации 24): месяц = { entries }. Только читать — для переноса
         allow read: if canRead(wsId);
         allow write: if false;
@@ -101,6 +111,11 @@ service cloud.firestore {
       match /kitchen/{itemId} {
         allow read: if canRead(wsId);
         allow create, update: if canWrite(wsId) && validItem(request.resource.data, itemId);
+        allow delete: if canWrite(wsId);
+      }
+      match /kphotos/{itemId} {     // фото продукта кухни (итерация 28)
+        allow read: if canRead(wsId);
+        allow create, update: if canWrite(wsId) && validPhoto(request.resource.data);
         allow delete: if canWrite(wsId);
       }
       match /fridges/{fridgeId} {
