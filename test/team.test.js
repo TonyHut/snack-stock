@@ -16,6 +16,16 @@ test('роли: owner и editor меняют, viewer — нет; без скла
   state.ws = null;
 });
 
+test('итерация 36: роль ещё не пришла из базы — «только смотрит», а не владелец', () => {
+  state.ws = { id: 'alice', role: '' };   // чужой склад открыт, роль ещё грузится
+  assert.equal(myRole(), 'viewer');
+  assert.equal(canEditNow(), false);
+  assert.equal(isOwnerNow(), false);
+  state.ws = { id: 'me', role: 'owner' }; // свой склад — роль известна сразу
+  assert.equal(canEditNow(), true);
+  state.ws = null;
+});
+
 test('email: пробелы и регистр не важны', () => {
   assert.equal(normalizeEmail('  Bob@Test.DEV '), 'bob@test.dev');
   assert.equal(validEmail('bob@test.dev'), true);

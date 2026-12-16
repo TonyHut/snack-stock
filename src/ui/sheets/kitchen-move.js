@@ -7,10 +7,12 @@ import { openSheet, closeSheet, counterHtml, wireCounter, onSheetRefresh } from 
 import { picHtml } from '../pic.js';
 import { changeKitchen } from '../actions.js';
 import { kitchenItemSheet } from './kitchen-item.js';
+import { canEditOrSay } from '../edit-guard.js';
 
 let lastDir = 'in';
 
 export function kitchenMoveSheet(id) {
+  if (!canEditOrSay()) return; // viewer: ничего не меняем (итерация 36)
   const it = state.kitchen.items[id];
   if (!it) return;
   let dir = lastDir;

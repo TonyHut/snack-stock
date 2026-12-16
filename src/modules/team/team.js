@@ -9,7 +9,9 @@ export const ROLE_TEXT = { owner: 'Owner', editor: 'Can edit', viewer: 'View onl
 
 export const canEdit = role => role === 'owner' || role === 'editor';
 // Текущий человек в открытом складе. Без входа (только телефон) или в облаке Claude — сам себе владелец.
-export const myRole = () => (state.ws && state.ws.role) || 'owner';
+// Склад открыт, а роль ещё не пришла из базы (чужой склад, первые секунды) — считаем «только смотрит»,
+// пока база не скажет иначе (итерация 36; раньше в эти секунды был owner и пробовал писать).
+export const myRole = () => !state.ws ? 'owner' : (state.ws.role || 'viewer');
 export const canEditNow = () => canEdit(myRole());
 export const isOwnerNow = () => myRole() === 'owner';
 

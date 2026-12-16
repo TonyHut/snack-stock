@@ -8,10 +8,12 @@ import { picHtml } from '../pic.js';
 import { change } from '../actions.js';
 import { countSheet } from './count.js';
 import { itemSheet } from './item.js';
+import { canEditOrSay } from '../edit-guard.js';
 
 let lastDir = 'in'; // запоминаем последнее направление между открытиями
 
 export function moveSheet(id) {
+  if (!canEditOrSay()) return; // viewer: ничего не меняем (итерация 36)
   const it = state.items[id];
   if (!it) return;
   let dir = lastDir;
