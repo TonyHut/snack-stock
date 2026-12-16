@@ -38,7 +38,7 @@ jobs:
       - run: npm run build
       - name: Проверить, что все файлы на месте
         run: |
-          for f in index.html ort/ort.wasm.min.js ort/ort-wasm-simd-threaded.wasm ort/ort-wasm-simd-threaded.mjs ort/u2netp.b64.txt zx/zxing-reader.js zx/zxing_reader.wasm manifest.webmanifest icons/icon-192.png icons/icon-512.png; do
+          for f in index.html ort/ort.wasm.min.js ort/ort-wasm-simd-threaded.wasm ort/ort-wasm-simd-threaded.mjs ort/u2netp.b64.txt zx/zxing-reader.js zx/zxing_reader.wasm manifest.webmanifest icons/icon-192.png icons/icon-512.png sw.js; do
             test -s "dist/$f" || { echo "Нет dist/$f"; exit 1; }
           done
       - if: github.event_name != 'pull_request'
