@@ -68,3 +68,30 @@ test('stop: перестаём слушать всё', () => {
   c.stop();
   assert.deepEqual(Object.keys(db.listeners), []);
 });
+
+// --- Пакет (итерация 32) ---
+const ops2 = [{ path: 'items/x', patch: { upd: 1 }, inc: { qty: -1 }, full: { id: 'x', qty: 9 } }, { path: 'events/e', set: { id: 'e', t: 1 }, stamp: 'at' }];
+
+test('batch: облако умеет — одним пакетом; не умеет — по одной', async () => {
+  const a = fakeDb(); const got = [];
+  a.batch = async ops => { got.push(ops); };
+  await createCloudSync(a, () => {}).batch(ops2);
+  assert.equal(got.length, 1);
+  assert.equal(a.ops.length, 0);
+  const b = fakeDb();
+  await createCloudSync(b, () => {}).batch(ops2);
+  assert.deepEqual(b.ops.map(o => o[0] + ' ' + o[1]), ['patch items/x', 'set events/e']);
+});
+
+test('batch: товар удалён на другом телефоне — событие всё равно пишем; старые правила — ещё раз без at', async () => {
+  const a = fakeDb(); const errs = [];
+  a.batch = async () => { throw Object.assign(new Error('gone'), { code: 'not-found' }); };
+  await createCloudSync(a, k => errs.push(k)).batch(ops2);
+  assert.deepEqual(a.ops.map(o => o[0] + ' ' + o[1]), ['set events/e']);
+  const b = fakeDb(); const sent = [];
+  b.batch = async ops => { sent.push(ops); if (ops.some(o => o.stamp)) throw Object.assign(new Error('no'), { code: 'permission-denied' }); };
+  await createCloudSync(b, k => errs.push(k)).batch(ops2);
+  assert.equal(sent.length, 2);
+  assert.equal(sent[1][1].stamp, undefined);
+  assert.deepEqual(errs, []);
+});

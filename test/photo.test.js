@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { splitPhoto, joinPhotos, photoChanged, withInlinePhoto } from '../src/modules/photo/split.js';
-import { saveItem, deleteItem, bumpItem, saveKitchenDoc, uploadWithPhoto, STOCK_COLLS } from '../src/core/storage.js';
+import { saveItem, deleteItem, moveItem, saveKitchenDoc, uploadWithPhoto, STOCK_COLLS } from '../src/core/storage.js';
 import { fresh } from './helpers.js';
 
 const cola = (x = {}) => ({ id: 'i1', name: 'Cola', qty: 5, photo: 'data:a', cut: true, ...x });
@@ -36,7 +36,7 @@ test('правка названия: фото повторно не отправ
   saveItem(cola({ name: 'Cola Zero' }), { keepQty: true });
   assert.equal(c.find('put', 'photos/').length, 0);
   assert.equal(c.find('patch', 'items/')[0][2].photo, undefined);
-  bumpItem(cola({ qty: 4 }), -1);
+  moveItem(cola({ qty: 4 }), -1, false, { id: 'e1', t: 1, item: 'i1', name: 'Cola', d: -1, after: 4, k: 'out' });
   assert.equal(JSON.stringify(c.calls).includes('data:a'), false);
 });
 

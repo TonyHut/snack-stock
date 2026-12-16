@@ -11,6 +11,8 @@ let calls;
 const fakeCloud = {
   put: (path, data) => calls.push(['put', path, data]),
   patch: (path, fields, inc) => calls.push(['patch', path, fields, inc]),
+  // Пакет (итерация 32): раскладываем на записи, как если бы ушли по одной
+  batch: ops => { calls.push(['batch', ops.length]); for (const o of ops) o.del ? fakeCloud.put(o.path, null) : o.patch ? fakeCloud.patch(o.path, o.patch, o.inc) : fakeCloud.put(o.path, o.set); },
 };
 
 beforeEach(() => {
@@ -27,6 +29,7 @@ test('списание: в облако «прибавь −1», а не «ст�
   assert.equal('qty' in p[2], false);
   assert.ok(calls.some(c => c[0] === 'put' && c[1] === 'events/' + Object.values(state.logs).flat()[0].id));
   assert.ok(r);
+  assert.deepEqual(calls[0], ['batch', 2]); // остаток и событие — одним пакетом
 });
 
 test('пересчёт полки: точное число', () => {
