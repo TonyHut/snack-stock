@@ -292,3 +292,10 @@ long newest = events.stream().mapToLong(Event::at).reduce(prev, Math::max);   //
 ```java
 String page = fetchPage().completeOnTimeout(cachedPage(), 4, TimeUnit.SECONDS).join(); // сеть или копия через 4 с
 ```
+
+## Итерация 35 — сквозные тесты
+В Java то же делают JUnit + Testcontainers (настоящая база в контейнере) + Playwright for Java (браузер):
+```java
+@Test void twoPhonesOffline() { var a = phone(); var b = phone(); a.offline(); b.offline();
+  a.minusOne("i1"); b.minusOne("i1"); a.online(); b.online(); assertEquals(8, db.qty("i1")); }
+```
