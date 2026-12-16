@@ -24,6 +24,21 @@ npm run serve    # http://localhost:8080 (PORT=xxxx для другого пор
   открыть http://localhost:8080/?emu — приложение подключится к эмуляторам (проект `demo-snack-stock`).
   С `?emu` приложение подменяет projectId на `demo-snack-stock` и в настоящую базу не пишет.
 
+## App Check (итерация 33)
+Защита от чужих скриптов: `apiKey` публичный, и без App Check кто угодно может слать запросы в нашу базу и тратить
+бесплатный лимит. С App Check каждый запрос несёт «пропуск» reCAPTCHA Enterprise (в консоли — **Fraud Defense**),
+он выдаётся только на нашем сайте. Старая reCAPTCHA (Classic, v3) Google объявил устаревшей — её не используем.
+1. Firebase Console → **App Check** → Apps → `snack-stock` (Web App) → блок **Fraud Defense (reCAPTCHA Enterprise)**:
+   ключ сайта (`6L…`, домен `tonyhut.github.io`), **Token time to live = 1 день** → **Save**.
+   1 день: каждое обновление пропуска — одна проверка, бесплатно 10 тыс. в месяц.
+2. Тот же ключ сайта → `APP_CHECK_SITE_KEY` в `src/core/config.js` → PR → merge.
+3. 1–2 дня смотреть App Check → APIs → Cloud Firestore / Authentication: почти все запросы должны быть **Verified**.
+   Только потом там же нажать **Enforce** (сначала Firestore, потом Authentication). Раньше нельзя: телефоны
+   со старой версией сайта (без App Check) перестанут работать, пока не обновятся.
+- На эмуляторе (`?emu`) App Check выключен. Пока ключа нет (`''`) — тоже выключен, ничего не меняется.
+- Уведомления о расходах: на бесплатном тарифе (Spark) денег не списывают — при лимите база просто перестаёт
+  отвечать до завтра. Бюджет и оповещения настраиваются только на тарифе Blaze (Google Cloud → Billing → Budgets).
+
 ## Проверка перед PR
 Автотесты: `npm test` (встроенный в Node `node:test`, файлы `test/*.test.js`; запускаются и в CI перед сборкой).
 Тесты — для модулей без DOM (`src/modules/*`, `src/core/*`, `providers/storage/cloud-sync.js`): облако в них
