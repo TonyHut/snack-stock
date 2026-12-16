@@ -26,7 +26,7 @@ export const FIREBASE = {
 // App Check (итерация 33): ключ сайта reCAPTCHA Enterprise / Fraud Defense (публичный, его видно всем — это нормально).
 // Тот же ключ вписан в Firebase Console → App Check. '' = App Check выключен.
 // Как получить: docs/DEVELOPMENT.md, раздел «App Check».
-export const APP_CHECK_SITE_KEY = '';
+export const APP_CHECK_SITE_KEY = '6Le1YUkuAAAAAJVeImpqBqbWaSa7v_EzvITcwV6s';
 
 // Автоматы. Пока один; список уже здесь, чтобы потом добавить второй без переделки данных.
 // id записывается в историю у каждого списания «в автомат» — не меняй id после начала работы.
