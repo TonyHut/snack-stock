@@ -50,12 +50,13 @@ function putWithPhoto(colls, it, cur, keepQty) {
   else cloud.put(path, item);
   if (photoChanged(cur, it) && (pic || cur)) cloud.put(colls.photos + '/' + it.id, pic);
 }
-// Перенос (первый вход, старые товары с фото внутри): товар без фото + фото отдельно, всегда оба документа
-export function uploadWithPhoto(colls, it) {
+// Перенос (первый вход, старые товары с фото внутри): сначала фото, и только если сервер его принял —
+// товар без фото. Иначе (например, правила базы ещё не опубликованы) фото осталось бы только в никуда.
+export async function uploadWithPhoto(colls, it) {
   if (!cloud) return;
   const { item, pic } = splitPhoto(it);
+  if (pic && await cloud.put(colls.photos + '/' + it.id, pic) !== true) return; // не вышло — попробуем при следующем входе
   cloud.put(colls.items + '/' + it.id, item);
-  cloud.put(colls.photos + '/' + it.id, pic);
 }
 
 // --- склад ---

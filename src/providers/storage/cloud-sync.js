@@ -20,13 +20,16 @@ export function createCloudSync(db, onError) {
 
   // Записать документ целиком (data = null — удалить). Пока предыдущая запись того же документа в пути,
   // новая ждёт, а из нескольких ждущих уходит последняя.
+  // Возвращает true, если сервер принял запись (false — отказ, undefined — встала в очередь).
   async function put(path, data) {
     if (busy[path]) { pend[path] = data; return; }
     busy[path] = true;
+    let ok = true;
     try { data === null ? await db.doc(path).delete() : await db.doc(path).set(data); }
-    catch (e) { fail(path, e); }
+    catch (e) { ok = false; fail(path, e); }
     busy[path] = false;
     if (path in pend) { const d = pend[path]; delete pend[path]; put(path, d); }
+    return ok;
   }
 
   // Поменять только часть полей. fields — записать как есть, inc — прибавить (например { qty: -1 }).

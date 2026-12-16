@@ -147,6 +147,7 @@ function startSync(c, mode, wsKey) {
     onServer: () => { clearTimeout(slow); showWarn(''); },
     hasLocal: () => Object.keys(state.items).length > 0,
     uploadLocal: () => Object.values(state.items),
+    current: () => state.items,
     onData: items => { state.items = items; saveLocal(); render(); },
     onFail: () => { clearTimeout(slow); state.mode = 'local'; showWarn('Cloud saving is off for now; changes stay on this phone.'); render(); },
     canMigrate: canEditNow,
@@ -163,6 +164,7 @@ function startSync(c, mode, wsKey) {
   listenWithPhotos(c, KITCHEN_COLLS, {
     hasLocal: () => Object.keys(K.items).length > 0,
     uploadLocal: () => Object.values(K.items),
+    current: () => K.items,
     onData: data => { K.items = data; saveKitchenLocal(); render(); },
     canMigrate: canEditNow,
   });

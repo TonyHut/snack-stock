@@ -59,21 +59,43 @@ test('кухня: продукт с фото -> kphotos; холодильник 
   assert.equal(c.find('put', 'fridges/').length, 1);
 });
 
-test('перенос старого товара: оба документа', () => {
+test('перенос старого товара: оба документа, фото первым', async () => {
   const c = fresh();
-  uploadWithPhoto(STOCK_COLLS, cola());
-  assert.deepEqual(c.calls.map(x => x[1]), ['items/i1', 'photos/i1']);
+  c.put = async (path, data) => { c.calls.push(['put', path, data]); return true; };
+  await uploadWithPhoto(STOCK_COLLS, cola());
+  assert.deepEqual(c.calls.map(x => x[1]), ['photos/i1', 'items/i1']);
 });
 
 test('listenWithPhotos: склеивает товары с фото и переносит старые', async () => {
   const { listenWithPhotos } = await import('../src/core/photo-sync.js');
   const c = fresh(), L = {}, got = [];
+  c.put = async (path, data) => { c.calls.push(['put', path, data]); return true; };
   c.listen = (name, o) => { L[name] = o; };
-  listenWithPhotos(c, STOCK_COLLS, { onData: x => got.push(x), uploadLocal: () => [], canMigrate: () => true });
-  L.photos.onData({ i1: { photo: 'data:a', cut: true } });
-  assert.equal(got.length, 0);                                    // товаров из облака ещё нет — ничего не трогаем
-  L.items.onData({ i1: { id: 'i1', name: 'Cola', qty: 5 }, i2: { id: 'i2', name: 'Old', qty: 1, photo: 'data:o' } }, { server: true });
+  listenWithPhotos(c, STOCK_COLLS, { onData: x => got.push(x), uploadLocal: () => [], current: () => ({}), canMigrate: () => true });
+  L.items.onData({ i1: { id: 'i1', name: 'Cola', qty: 5 } }, { server: true });
+  assert.equal(got.length, 0);                                    // фото ещё не пришли — товары не трогаем
+  L.photos.onData({ i1: { photo: 'data:a', cut: true } }, { server: true });
   assert.deepEqual(got.at(-1).i1, cola());
+  L.items.onData({ i1: { id: 'i1', name: 'Cola', qty: 5 }, i2: { id: 'i2', name: 'Old', qty: 1, photo: 'data:o' } }, { server: true });
   assert.equal(got.at(-1).i2.photo, 'data:o');
-  assert.deepEqual(c.calls.map(x => x[1]), ['items/i2', 'photos/i2']); // старый товар перенесён
+  await new Promise(r => setTimeout(r));
+  assert.deepEqual(c.calls.map(x => x[1]), ['photos/i2', 'items/i2']); // сначала фото, потом товар без фото
+});
+
+test('перенос: фото не приняли (старые правила) — товар с фото не трогаем', async () => {
+  const c = fresh();
+  c.put = async (path, data) => { c.calls.push(['put', path, data]); return !path.startsWith('photos/'); };
+  await uploadWithPhoto(STOCK_COLLS, cola());
+  assert.deepEqual(c.calls.map(x => x[1]), ['photos/i1']);
+});
+
+test('фото не читаются — остаются фото с телефона', async () => {
+  const { listenWithPhotos } = await import('../src/core/photo-sync.js');
+  const c = fresh(), L = {}, got = [];
+  c.listen = (name, o) => { L[name] = o; };
+  listenWithPhotos(c, STOCK_COLLS, { onData: x => got.push(x), uploadLocal: () => [], current: () => ({ i1: cola() }), canMigrate: () => false });
+  L.photos.onFail(new Error('permission-denied'));
+  L.items.onData({ i1: { id: 'i1', name: 'Cola', qty: 4 } }, { server: true });
+  assert.equal(got.at(-1).i1.photo, 'data:a');
+  assert.equal(got.at(-1).i1.qty, 4);
 });
