@@ -47,9 +47,11 @@ export function cameraHelp(o, result) {
 
 // Сторож на кнопке Scan (label с <input type=file> внутри). Кнопка одна, а дальше так:
 // - камера сайту уже запрещена -> сразу шторка «где включить» вместо молчания;
-// - иначе даём браузеру открыть камеру и смотрим: если за 1,5 с страница не ушла в фон и не потеряла фокус,
+// - камера сайту уже разрешена -> не следим вовсе: разрешение не мешает, а медленная камера не повод паниковать;
+// - иначе даём браузеру открыть камеру и смотрим: если за 3 с страница не ушла в фон и не потеряла фокус,
 //   значит камера не открылась -> сами просим доступ (запрос браузера), а потом шторка с ответом.
-const OPEN_WAIT = 1500;
+// Итерация 29: было 1,5 с — на некоторых Android камера открывается дольше, и шторка выскакивала поверх открытой камеры.
+const OPEN_WAIT = 3000;
 export function guardScan(input, o) {
   input.closest('label').addEventListener('click', e => {
     if (e.target === input) return; // второй, «внутренний» клик браузера по самому полю
@@ -59,7 +61,7 @@ export function guardScan(input, o) {
       cameraHelp(o, 'denied');
       return;
     }
-    watchCameraOpened(input, o);
+    if (cameraState() !== 'granted') watchCameraOpened(input, o);
   });
 }
 
@@ -74,6 +76,7 @@ function watchCameraOpened(input, o) {
     document.removeEventListener('visibilitychange', mark);
     input.removeEventListener('change', mark);
     if (opened || document.hidden || !document.hasFocus()) return; // камера (или выбор фото) открылась — всё хорошо
+    if (cameraState() === 'granted') return;                       // пока ждали, разрешение появилось — не мешаем
     report(new Error('Scan tapped, camera did not open' + inAppNote()), { code: 'ERR-CAM-04', quiet: true });
     const { result, error } = await askCamera();
     if (result !== 'granted' && result !== 'unavailable') report(error || new Error('camera: ' + result), { code: result === 'denied' ? 'ERR-CAM-01' : 'ERR-CAM-03', quiet: true });
