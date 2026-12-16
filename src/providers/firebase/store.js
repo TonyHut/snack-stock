@@ -5,7 +5,7 @@
 //   workspaces/{wsId}/events/{id}     событие истории (с итерации 24; раньше log/{YYYY-MM} = { entries } за месяц)
 // У каждого свой личный склад (wsId = его uid); по приглашению можно состоять и в чужом (итерация 27).
 // Кто что может читать/менять, проверяет сама база: см. firestore.rules.
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, onSnapshot, increment, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, onSnapshot, increment, serverTimestamp, Timestamp, writeBatch } from 'firebase/firestore';
 import { getFirebase } from './app.js';
 import { createCloudSync } from '../storage/cloud-sync.js';
 
@@ -39,6 +39,17 @@ export async function connectFirebaseCloud(user, { onError, wsId = user.uid }) {
           ...Object.fromEntries(Object.entries(inc || {}).map(([k, v]) => [k, increment(v)])),
         }),
       };
+    },
+    // Пакет: все записи уходят одним запросом и применяются вместе — либо все, либо ни одной (итерация 32)
+    batch: ops => {
+      const b = writeBatch(db);
+      for (const op of ops) {
+        const ref = doc(db, ...base, ...op.path.split('/'));
+        if (op.del) b.delete(ref);
+        else if (op.patch) b.update(ref, { ...op.patch, ...Object.fromEntries(Object.entries(op.inc || {}).map(([k, v]) => [k, increment(v)])) });
+        else b.set(ref, op.stamp ? { ...op.set, [op.stamp]: serverTimestamp() } : op.set);
+      }
+      return b.commit();
     },
     collection: (name, o = {}) => ({
       onSnapshot: (next, err) => {

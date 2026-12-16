@@ -6,6 +6,8 @@
 //   db.doc(path).set(data, stamp) / .delete()   stamp (необязательно) — имя поля, куда облако само впишет СВОЁ время
 //                                                (итерация 31: at у событий истории). Облако без этого — просто игнорирует.
 //   db.doc(path).patch(fields, inc)   (необязательно) поменять только эти поля; inc = { поле: на сколько изменить }
+//   db.batch(ops)                     (необязательно) несколько записей разом: либо все, либо ни одной (итерация 32).
+//      op = { path, set, stamp } | { path, patch, inc } | { path, del: true }
 //   db.collection(name, { since, after }).onSnapshot(onNext, onError) -> (необязательно) функция отписки
 //      since (необязательно) — только документы с полем t >= since (время телефона, свежая история)
 //      after (необязательно) — только документы, попавшие в облако не раньше after (поле at, время сервера)
@@ -50,6 +52,31 @@ export function createCloudSync(db, onError) {
     });
   }
 
+  // Несколько записей одним пакетом. Облако не умеет пакеты или по этим документам ещё идёт запись — по одной, как раньше.
+  // op.full — весь документ для запасного пути patch (см. выше).
+  async function batch(ops) {
+    if (typeof db.batch !== 'function' || ops.some(op => busy[op.path])) return each(ops);
+    try { await db.batch(ops); }
+    catch (e) {
+      const code = e && e.code;
+      // товар удалили на другом телефоне — событие всё равно записываем
+      if (code === 'not-found') return each(ops.filter(op => !op.patch));
+      // правила базы ещё без поля at (время сервера) — ещё раз без него
+      if (code === 'permission-denied' && ops.some(op => op.stamp)) {
+        try { await db.batch(ops.map(({ stamp, ...op }) => op)); return; } catch (e2) { return fail('batch', e2); }
+      }
+      fail('batch', e);
+    }
+  }
+  function each(ops) {
+    for (const op of ops) {
+      if (op.del) put(op.path, null);
+      else if (op.patch) patch(op.path, op.patch, op.inc, op.full);
+      else if (op.stamp) Promise.resolve(put(op.path, op.set, { stamp: op.stamp, quiet: true })).then(ok => { if (ok === false) put(op.path, op.set); });
+      else put(op.path, op.set);
+    }
+  }
+
   // Слушать одну коллекцию. Возвращает функцию «перестать слушать».
   // o.kind: 'docs' — документ = объект с name (товар, холодильник); 'event' — событие истории (есть t);
   //         'photo' — фото товара { photo, cut } (итерация 28);
@@ -92,5 +119,5 @@ export function createCloudSync(db, onError) {
   // Перестать слушать облако (например при выходе из аккаунта)
   function stop() { for (const u of unsubs.slice()) u(); }
 
-  return { put, patch, listen, stop };
+  return { put, patch, batch, listen, stop };
 }

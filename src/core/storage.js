@@ -75,18 +75,6 @@ export function deleteItem(id) {
   cloud?.put(STOCK_COLLS.items + '/' + id, null);
   if (had?.photo) cloud?.put(STOCK_COLLS.photos + '/' + id, null);
 }
-// Количество изменилось на d (it — товар уже с новым qty): в облако — «прибавь d»
-export function bumpItem(it, d) {
-  state.items[it.id] = it;
-  saveLocal();
-  cloud?.patch('items/' + it.id, { upd: it.upd || Date.now() }, { qty: d }, bare(it));
-}
-// Точное количество (пересчёт полки): в облако — только qty, остальные поля не трогаем
-export function setItemQty(it) {
-  state.items[it.id] = it;
-  saveLocal();
-  cloud?.patch('items/' + it.id, { qty: it.qty, upd: it.upd || Date.now() }, null, bare(it));
-}
 // Событие истории -> облако. at — время сервера, когда событие попало в облако (итерация 31): по нему телефон
 // при следующем открытии спрашивает «что нового с прошлого раза». Своё at телефона не отправляем — его ставит сервер.
 // Если база не приняла (правила ещё старые, без поля at) — пишем без at, чтобы событие не пропало.
@@ -94,19 +82,6 @@ function putEvent(coll, e) {
   const { at, ...clean } = e;
   return Promise.resolve(cloud.put(coll + '/' + e.id, clean, { stamp: 'at', quiet: true }))
     .then(ok => { if (ok === false) cloud.put(coll + '/' + e.id, clean); });
-}
-// История: добавить / убрать одно событие
-export function addEvent(e) {
-  const mk = monthKey(e.t);
-  (state.logs[mk] = state.logs[mk] || []).push(e);
-  saveLocal();
-  if (cloud) putEvent(STOCK_COLLS.logs, e);
-}
-export function removeEvent(e) {
-  const mk = monthKey(e.t);
-  state.logs[mk] = (state.logs[mk] || []).filter(x => x.id !== e.id);
-  saveLocal();
-  cloud?.put(STOCK_COLLS.logs + '/' + e.id, null);
 }
 // Залить в облако все события, что есть на телефоне (первый вход, перенос, восстановление копии).
 // Повторно безопасно: id события = id документа, второй раз он просто перезапишется тем же.
@@ -131,25 +106,39 @@ export function saveKitchenDoc(part, id, data, { keepQty = false } = {}) {
   else cloud.put(path, data);
   if (part === 'items' && !data && cur?.photo) cloud.put(KITCHEN_COLLS.photos + '/' + id, null);
 }
-export function bumpKitchenItem(it, d) {
-  state.kitchen.items[it.id] = it;
-  saveKitchenLocal();
-  cloud?.patch(KITCHEN_COLLS.items + '/' + it.id, { upd: it.upd || Date.now() }, { qty: d }, bare(it));
-}
-export function setKitchenQty(it) {
-  state.kitchen.items[it.id] = it;
-  saveKitchenLocal();
-  cloud?.patch(KITCHEN_COLLS.items + '/' + it.id, { qty: it.qty, upd: it.upd || Date.now() }, null, bare(it));
-}
-export function addKitchenEvent(e) {
-  const L = state.kitchen.logs, mk = monthKey(e.t);
+// --- Остаток + запись в истории одним пакетом (итерация 32) ---
+// Раньше это были две отдельные записи в облако: если одна прошла, а другая нет (нет прав, сбой), остаток и история
+// расходились. Теперь — пакет: либо обе, либо ни одной. Склад и кухня устроены одинаково, отличаются только местом.
+const SECTIONS = {
+  stock: { colls: STOCK_COLLS, items: () => state.items, logs: () => state.logs, save: () => saveLocal() },
+  kitchen: { colls: KITCHEN_COLLS, items: () => state.kitchen.items, logs: () => state.kitchen.logs, save: () => saveKitchenLocal() },
+};
+// Изменение количества для облака: exact — точное число (пересчёт полки), иначе «прибавь d»
+const qtyOp = (colls, it, d, exact) => ({
+  path: colls.items + '/' + it.id,
+  patch: exact ? { qty: it.qty, upd: it.upd || Date.now() } : { upd: it.upd || Date.now() },
+  inc: exact ? null : { qty: d },
+  full: bare(it),
+});
+const eventOp = (colls, e) => { const { at, ...clean } = e; return { path: colls.logs + '/' + e.id, set: clean, stamp: 'at' }; };
+
+// it — товар уже с новым количеством, d — на сколько изменилось, e — событие истории
+function move(sec, it, d, exact, e) {
+  const S = SECTIONS[sec], L = S.logs(), mk = monthKey(e.t);
+  S.items()[it.id] = it;
   (L[mk] = L[mk] || []).push(e);
-  saveKitchenLocal();
-  if (cloud) putEvent(KITCHEN_COLLS.logs, e);
+  S.save();
+  cloud?.batch([qtyOp(S.colls, it, d, exact), eventOp(S.colls, e)]);
 }
-export function removeKitchenEvent(e) {
-  const L = state.kitchen.logs, mk = monthKey(e.t);
+// Undo: вернуть количество (it = null — товар уже удалён) и убрать событие — тоже одним пакетом
+function unmove(sec, it, d, e) {
+  const S = SECTIONS[sec], L = S.logs(), mk = monthKey(e.t);
+  if (it) S.items()[it.id] = it;
   L[mk] = (L[mk] || []).filter(x => x.id !== e.id);
-  saveKitchenLocal();
-  cloud?.put(KITCHEN_COLLS.logs + '/' + e.id, null);
+  S.save();
+  cloud?.batch([...(it ? [qtyOp(S.colls, it, d, false)] : []), { path: S.colls.logs + '/' + e.id, del: true }]);
 }
+export const moveItem = (it, d, exact, e) => move('stock', it, d, exact, e);
+export const undoMoveItem = (it, d, e) => unmove('stock', it, d, e);
+export const moveKitchenItem = (it, d, exact, e) => move('kitchen', it, d, exact, e);
+export const undoMoveKitchenItem = (it, d, e) => unmove('kitchen', it, d, e);

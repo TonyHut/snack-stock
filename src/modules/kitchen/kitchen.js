@@ -4,7 +4,7 @@
 import { state } from '../../core/state.js';
 import { KITCHEN_LOW, DEFAULT_FRIDGE } from '../../core/config.js';
 import { uid } from '../../core/utils.js';
-import { saveKitchenDoc, bumpKitchenItem, setKitchenQty, addKitchenEvent, removeKitchenEvent } from '../../core/storage.js';
+import { saveKitchenDoc, moveKitchenItem, undoMoveKitchenItem } from '../../core/storage.js';
 import { guess } from '../inventory/guess.js';
 import { actor } from '../team/team.js';
 
@@ -73,18 +73,13 @@ export function changeKitchenQty(id, delta, why) {
   if (!d) return null;
   const k = why || (d > 0 ? 'in' : 'out');
   const next = { ...it, qty: after, upd: Date.now() };
-  if (k === 'count') setKitchenQty(next); else bumpKitchenItem(next, d); // как на складе: «прибавь d», пересчёт — точное число
   const e = { id: uid(), t: Date.now(), item: id, name: it.name, fridge: fridgeOf(it), d, after, k };
   const by = actor();
   if (by) e.by = by;
-  addKitchenEvent(e);
+  moveKitchenItem(next, d, k === 'count', e); // как на складе: «прибавь d», пересчёт — точное число; одним пакетом с историей
   const undo = () => {
-    const cur = K().items[id];
-    if (cur) {
-      const back = Math.max(0, cur.qty - d);
-      bumpKitchenItem({ ...cur, qty: back, upd: Date.now() }, back - cur.qty);
-    }
-    removeKitchenEvent(e);
+    const cur = K().items[id], back = cur ? Math.max(0, cur.qty - d) : 0;
+    undoMoveKitchenItem(cur ? { ...cur, qty: back, upd: Date.now() } : null, cur ? back - cur.qty : 0, e);
   };
   return { item: it, d, after, undo };
 }
