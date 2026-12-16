@@ -41,7 +41,18 @@ service cloud.firestore {
     function sameAsBefore() { return request.resource.data.diff(resource.data).affectedKeys().size() == 0; }
     function fresh() { return resource.data.t is number && resource.data.t > request.time.toMillis() - 15 * 60 * 1000; }
 
+    // --- Команда (итерация 27): приглашения по email ---
+    // Email из входа. Подтверждённый (человек открыл письмо) — иначе кто угодно зарегистрировался бы с чужим email
+    // и забрал приглашение.
+    function myEmail() { return request.auth.token.email; }
+    function verified() { return signedIn() && request.auth.token.email_verified == true; }
+    function isOwner(wsId) { return signedIn() && workspace(wsId).members[request.auth.uid] == 'owner'; }
+    function inviteFor(wsId) { return get(/databases/$(database)/documents/invites/$(wsId + ':' + myEmail())); }
+    // Только эти ключи карты поменялись (добавлены, изменены или удалены)
+    function onlyKey(after, before, key) { return after.diff(before).affectedKeys().hasOnly([key]); }
+
     // Склад. Роли участников: owner (владелец), editor (может менять), viewer (только смотрит)
+    // names = { uid: email } — чтобы владелец видел, кто есть кто.
     match /workspaces/{wsId} {
       allow read: if signedIn() && (wsId == request.auth.uid || request.auth.uid in resource.data.members);
       // Создать можно только свой личный склад (id = свой uid) и только себя владельцем
@@ -49,9 +60,26 @@ service cloud.firestore {
         && request.resource.data.owner == request.auth.uid
         && request.resource.data.members.keys().hasOnly([request.auth.uid])
         && request.resource.data.members[request.auth.uid] == 'owner';
-      // Менять склад (в будущем: приглашать людей, раздавать роли) может только владелец
+      // Владелец: название, роли, убрать человека. Сам остаётся владельцем, владельца не меняет.
       allow update: if signedIn() && resource.data.members[request.auth.uid] == 'owner'
-        && request.resource.data.owner == resource.data.owner;
+        && request.resource.data.owner == resource.data.owner
+        && request.resource.data.members[resource.data.owner] == 'owner'
+        && request.resource.data.members.values().hasOnly(['owner', 'editor', 'viewer'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'members', 'names']);
+      // Приглашённый вступает: добавляет только себя, с ролью из приглашения, и свой email в names
+      allow update: if verified() && !(request.auth.uid in resource.data.members)
+        && inviteFor(wsId).data.role == request.resource.data.members[request.auth.uid]
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'names'])
+        && onlyKey(request.resource.data.members, resource.data.members, request.auth.uid)
+        && onlyKey(request.resource.data.get('names', {}), resource.data.get('names', {}), request.auth.uid)
+        && request.resource.data.names[request.auth.uid] == myEmail();
+      // Участник (не владелец) уходит сам: убирает только себя
+      allow update: if signedIn() && request.auth.uid in resource.data.members
+        && resource.data.members[request.auth.uid] != 'owner'
+        && !(request.auth.uid in request.resource.data.members)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'names'])
+        && onlyKey(request.resource.data.members, resource.data.members, request.auth.uid)
+        && onlyKey(request.resource.data.get('names', {}), resource.data.get('names', {}), request.auth.uid);
       allow delete: if false;
 
       match /items/{itemId} {
@@ -101,6 +129,25 @@ service cloud.firestore {
           && request.resource.data.tech.size() <= 2000;
         allow update: if false;
       }
+    }
+
+    // Приглашение: invites/{wsId}:{email}. Создаёт и отзывает владелец склада; видит и отклоняет тот, кому оно.
+    match /invites/{inviteId} {
+      allow create: if isOwner(request.resource.data.ws)
+        && inviteId == request.resource.data.ws + ':' + request.resource.data.email
+        && request.resource.data.keys().hasOnly(['ws', 'wsName', 'email', 'role', 'by', 'created'])
+        && str(request.resource.data.email, 200) && request.resource.data.email == request.resource.data.email.lower()
+        && request.resource.data.role in ['editor', 'viewer']
+        && str(request.resource.data.wsName, 120) && str(request.resource.data.by, 200) && optNum(request.resource.data, 'created');
+      allow read, delete: if (verified() && resource.data.email == myEmail()) || isOwner(resource.data.ws);
+      allow update: if false;
+    }
+    // Свои настройки человека: какой склад открыт и в каких он состоит. Пишет только сам.
+    match /users/{uid} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['current', 'spaces'])
+        && str(request.resource.data.current, 128) && request.resource.data.spaces is map;
     }
 
     // Всё остальное закрыто

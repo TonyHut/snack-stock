@@ -210,3 +210,9 @@ textarea.in{height:140px;padding:10px 12px}
 .erow span{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--mut)}
 .erow small{display:block;font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .btn.off{opacity:.4;pointer-events:none;cursor:default} /* выключенная кнопка (ui/enable.js) */
+
+/* Team (итерация 27): строка участника/приглашения; viewer — прячем всё, что меняет данные */
+.trow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.trow>span:first-child{flex:1 1 160px;min-width:0;overflow-wrap:anywhere}
+.trow .btn{height:38px;padding:0 12px}
+:root[data-role=viewer] :is(.scan,#typeCode,#runBtn,#fab,[data-act=add],[data-act=bulk],[data-act=kadd],[data-act=kfridge],#kFridgeEdit,#impBtn,#impFile,#impTxt,label[for=impFile],label[for=impTxt]){display:none!important}

@@ -234,3 +234,11 @@ record Item(@NotBlank @Size(max = 120) String name, @Min(0) int qty) {}
 ```java
 Item copy = new Item(original.name(), original.qty());   // record неизменяемый — копировать часто не нужно вовсе
 ```
+
+## Итерация 27 — роли
+На Spring Security это аннотация над методом; проверка на сервере, как наши правила:
+```java
+enum Role { OWNER, EDITOR, VIEWER }
+@PreAuthorize("@team.roleOf(#wsId, principal) != T(Role).VIEWER")
+void changeQty(String wsId, String itemId, int delta) { ... }
+```

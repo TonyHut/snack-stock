@@ -3,11 +3,13 @@
 import { $, esc } from '../core/utils.js';
 import { onReport } from '../core/errors.js';
 import { DEMO } from '../core/demo.js';
+import { isOwnerNow } from '../modules/team/team.js';
 import { openSheet } from './sheet.js';
 import { hideToast } from './toast.js';
 import { copy } from './clipboard.js';
 
-export const showTech = () => !DEMO;
+// Коды и место в коде видит только владелец склада (приглашённым — простой текст)
+export const showTech = () => !DEMO && isOwnerNow();
 
 let current = null, timer = null, locate = async () => '';
 

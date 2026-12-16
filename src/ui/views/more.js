@@ -7,6 +7,7 @@ import { copy } from '../clipboard.js';
 import { render } from '../render.js';
 import { renderAccount } from './account.js';
 import { renderErrors } from './errors.js';
+import { renderTeam } from './team.js';
 
 const WHERE = {
   claude: 'Your data is saved to your Claude account, so it is the same on every device where you open this page. Download a backup now and then anyway.',
@@ -18,6 +19,7 @@ const WHERE = {
 export function renderMore() {
   $('where').textContent = WHERE[state.mode] || WHERE.local;
   renderAccount();
+  renderTeam();
   renderErrors();
 }
 
