@@ -263,3 +263,11 @@ void changeQty(String wsId, String itemId, int delta) { ... }
 ```java
 CameraGuard guard = ua.contains("iPhone") ? CameraGuard.NONE : new TimeoutGuard(Duration.ofSeconds(3));
 ```
+
+## Итерация 31 — «что нового с прошлого раза»
+На сервере с SQL это обычный запрос по времени записи, которое ставит сама база:
+```java
+// created_at TIMESTAMP DEFAULT now() — время ставит сервер, не клиент
+List<Event> fresh = jdbc.query("SELECT * FROM events WHERE ws_id = ? AND created_at >= ?", mapper, wsId, mark.minusHours(1));
+long newest = events.stream().mapToLong(Event::at).reduce(prev, Math::max);   // тот же reduce, что у нас в JS
+```

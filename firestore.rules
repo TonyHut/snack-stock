@@ -35,15 +35,19 @@ service cloud.firestore {
     }
     // Событие истории. by = { uid, name } — кто изменил (кухня).
     function validEvent(d, id) {
-      return d.keys().hasOnly(['id', 't', 'item', 'name', 'd', 'after', 'k', 'machine', 'fridge', 'by'])
+      return d.keys().hasOnly(['id', 't', 'item', 'name', 'd', 'after', 'k', 'machine', 'fridge', 'by', 'at'])
+        && (!('at' in d) || d.at == request.time)   // at — время сервера (итерация 31): только настоящее, не с телефона
         && d.id == id && d.t is number && str(d.item, 64) && str(d.name, 120)
         && d.d is number && d.after is number && d.k in ['in', 'out', 'count']
         && optStr(d, 'machine', 64) && optStr(d, 'fridge', 64)
         && (!('by' in d) || (d.by is map && d.by.keys().hasOnly(['uid', 'name']) && str(d.by.uid, 128) && str(d.by.name, 120)));
     }
     // История не переписывается: повторная запись того же события разрешена, только если ничего не меняется
-    // (перенос истории с двух телефонов). Удалить можно только свежее событие — это Undo (окно 15 минут).
-    function sameAsBefore() { return request.resource.data.diff(resource.data).affectedKeys().size() == 0; }
+    // (перенос истории с двух телефонов), кроме времени сервера at. Удалить можно только свежее событие — это Undo (15 минут).
+    function sameAsBefore() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['at'])
+        && (!('at' in request.resource.data) || request.resource.data.at == request.time);
+    }
     function fresh() { return resource.data.t is number && resource.data.t > request.time.toMillis() - 15 * 60 * 1000; }
 
     // --- Команда (итерация 27): приглашения по email ---

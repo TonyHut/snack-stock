@@ -1,7 +1,7 @@
 // Тесты чистых функций синхронизации истории (src/modules/history/sync.js). Запуск: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mergeEvents, missingEntries, addEntries, historySince } from '../src/modules/history/sync.js';
+import { mergeEvents, missingEntries, addEntries, historySince, newestAt, withoutAt, addMissing } from '../src/modules/history/sync.js';
 
 const t = s => new Date(s).getTime();
 const ev = (id, when, d = -1) => ({ id, t: t(when), item: 'i1', name: 'Cola', d, after: 0, k: d > 0 ? 'in' : 'out' });
@@ -34,4 +34,17 @@ test('missingEntries + addEntries: перенос старой облачной 
 
 test('historySince: N дней назад', () => {
   assert.equal(historySince(2, t('2026-12-10')), t('2026-12-08'));
+});
+
+test('догрузка (итерация 31): newestAt, withoutAt, addMissing', () => {
+  const ev = { a: { id: 'a', t: 1, at: 50 }, b: { id: 'b', t: 2, at: 70 } };
+  assert.equal(newestAt(ev), 70);
+  assert.equal(newestAt(ev, 90), 90);
+  assert.equal(newestAt({}), 0);
+  assert.deepEqual(withoutAt(ev).a, { id: 'a', t: 1 });
+  const logs = { '1970-01': [{ id: 'a', t: 1 }] };
+  const out = addMissing(logs, ev);
+  assert.deepEqual(out['1970-01'].map(e => e.id), ['a', 'b']);
+  assert.equal(out['1970-01'][1].at, undefined);       // at в историю телефона не попадает
+  assert.equal(addMissing(out, ev), null);             // всё уже есть — ничего не меняем
 });
