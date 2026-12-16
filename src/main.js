@@ -3,6 +3,7 @@
 import { $ } from './core/utils.js';
 import { state } from './core/state.js';
 import { initStorage, initKitchenStorage, attachCloud, saveLocal, saveKitchenLocal, uploadEvents, STOCK_COLLS, KITCHEN_COLLS } from './core/storage.js';
+import { listenWithPhotos } from './core/photo-sync.js';
 import { KITCHEN_KEY, HISTORY_SYNC_DAYS } from './core/config.js';
 import { historySince, mergeEvents, missingEntries, addEntries } from './modules/history/sync.js';
 import { isDone, markDone, getLocalWs, setLocalWs } from './providers/storage/flags.js';
@@ -142,25 +143,29 @@ function startSync(c, mode, wsKey) {
   attachCloud(c);
   state.mode = mode;
   const slow = setTimeout(() => showWarn('Cloud data can\'t be reached yet. Showing what is saved on this phone.'), 10000);
-  c.listen(STOCK_COLLS.items, {
-    kind: 'docs',
+  listenWithPhotos(c, STOCK_COLLS, {
     onServer: () => { clearTimeout(slow); showWarn(''); },
     hasLocal: () => Object.keys(state.items).length > 0,
-    uploadLocal: () => { for (const it of Object.values(state.items)) c.put(STOCK_COLLS.items + '/' + it.id, it); },
+    uploadLocal: () => Object.values(state.items),
     onData: items => { state.items = items; saveLocal(); render(); },
     onFail: () => { clearTimeout(slow); state.mode = 'local'; showWarn('Cloud saving is off for now; changes stay on this phone.'); render(); },
+    canMigrate: canEditNow,
   });
   syncHistory(c, wsKey, STOCK_COLLS, () => state.logs, logs => { state.logs = logs; saveLocal(); });
   // Кухня: те же правила, свои коллекции. Ошибка чтения кухни склад не ломает.
   const K = state.kitchen;
-  const kDocs = part => ({
+  c.listen(KITCHEN_COLLS.fridges, {
     kind: 'docs',
-    hasLocal: () => Object.keys(K[part]).length > 0,
-    uploadLocal: () => { for (const x of Object.values(K[part])) c.put(KITCHEN_COLLS[part] + '/' + x.id, x); },
-    onData: data => { K[part] = data; saveKitchenLocal(); render(); },
+    hasLocal: () => Object.keys(K.fridges).length > 0,
+    uploadLocal: () => { for (const x of Object.values(K.fridges)) c.put(KITCHEN_COLLS.fridges + '/' + x.id, x); },
+    onData: data => { K.fridges = data; saveKitchenLocal(); render(); },
   });
-  c.listen(KITCHEN_COLLS.fridges, kDocs('fridges'));
-  c.listen(KITCHEN_COLLS.items, kDocs('items'));
+  listenWithPhotos(c, KITCHEN_COLLS, {
+    hasLocal: () => Object.keys(K.items).length > 0,
+    uploadLocal: () => Object.values(K.items),
+    onData: data => { K.items = data; saveKitchenLocal(); render(); },
+    canMigrate: canEditNow,
+  });
   syncHistory(c, wsKey, KITCHEN_COLLS, () => state.kitchen.logs, logs => { state.kitchen.logs = logs; saveKitchenLocal(); });
   render();
 }

@@ -242,3 +242,11 @@ enum Role { OWNER, EDITOR, VIEWER }
 @PreAuthorize("@team.roleOf(#wsId, principal) != T(Role).VIEWER")
 void changeQty(String wsId, String itemId, int delta) { ... }
 ```
+
+## Итерация 28 — большое отдельно от маленького
+В SQL фото тоже не держат в строке товара: отдельная таблица (или файл в хранилище) и ленивая загрузка:
+```java
+@Entity class Item { @Id String id; String name; int qty;
+  @OneToOne(fetch = FetchType.LAZY) Photo photo; }      // фото грузится, только когда его попросят
+@Entity class Photo { @Id String itemId; @Lob String data; boolean cut; }
+```

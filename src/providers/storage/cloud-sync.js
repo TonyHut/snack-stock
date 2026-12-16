@@ -43,6 +43,7 @@ export function createCloudSync(db, onError) {
 
   // Слушать одну коллекцию. Возвращает функцию «перестать слушать».
   // o.kind: 'docs' — документ = объект с name (товар, холодильник); 'event' — событие истории (есть t);
+  //         'photo' — фото товара { photo, cut } (итерация 28);
   //         'log' — старая история: документ = { entries: [...] } за месяц.
   // o.since — только документы с t >= since (если облако умеет).
   // o.hasLocal / o.uploadLocal — первая связь, а облако пустое: залить то, что есть на телефоне.
@@ -62,6 +63,7 @@ export function createCloudSync(db, onError) {
         const v = d.data();
         if (o.kind === 'log') { if (v && Array.isArray(v.entries)) n[d.id] = v.entries.slice(); }
         else if (o.kind === 'event') { if (v && v.t) n[d.id] = { ...v, id: d.id }; }
+        else if (o.kind === 'photo') { if (v && v.photo) n[d.id] = v; }
         else if (v && v.name) n[d.id] = { ...v, id: d.id };
       }
       // Ещё не дописанные изменения важнее того, что пришло из облака
