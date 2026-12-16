@@ -299,3 +299,11 @@ String page = fetchPage().completeOnTimeout(cachedPage(), 4, TimeUnit.SECONDS).j
 @Test void twoPhonesOffline() { var a = phone(); var b = phone(); a.offline(); b.offline();
   a.minusOne("i1"); b.minusOne("i1"); a.online(); b.online(); assertEquals(8, db.qty("i1")); }
 ```
+
+## Итерация 36 — проверка прав на входе
+В Spring это одна аннотация над методом, и проверка срабатывает до его кода, откуда бы его ни вызвали:
+```java
+@PreAuthorize("hasAnyRole('OWNER','EDITOR')")
+public void changeQty(String id, int delta) { ... }
+```
+А настоящая защита — на сервере, как у нас firestore.rules: клиенту верить нельзя.

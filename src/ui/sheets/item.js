@@ -14,8 +14,10 @@ import { toast } from '../toast.js';
 import { confetti } from '../fx.js';
 import { moveSheet } from './move.js';
 import { lookup as lookupProduct, fetchImage as fetchProductImage } from '../../providers/product-info/openfoodfacts.js';
+import { canEditOrSay } from '../edit-guard.js';
 
 export function itemSheet(id, opt = {}) {
+  if (!canEditOrSay()) return; // viewer: ничего не меняем (итерация 36)
   // Редактируем копию: в хранилище попадёт только после «Save»
   const it = id ? { ...state.items[id] } : { id: uid(), name: '', cat: 'Snack', qty: 0, icon: '', photo: '', barcode: opt.barcode || '', created: Date.now() };
   const unlinked = Object.values(state.items).filter(x => !x.barcode).sort((a, b) => a.name.localeCompare(b.name));

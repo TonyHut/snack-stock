@@ -11,10 +11,12 @@ import { picHtml } from '../pic.js';
 import { render } from '../render.js';
 import { toast } from '../toast.js';
 import { confettiFrom } from '../fx.js';
+import { canEditOrSay } from '../edit-guard.js';
 
 const SCAN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M16 8v8"/></svg>';
 
 export function restockSheet() {
+  if (!canEditOrSay()) return; // viewer: ничего не меняем (итерация 36)
   openSheet(`<h3 style="margin-bottom:2px">Take to machine</h3>
     <p class="note" style="margin-top:0">What you take from the stockroom to <b>${esc(defaultMachine().name)}</b>. Nothing changes until you tap the button at the bottom.</p>
     <label class="scan" style="height:48px;font-size:16px">${SCAN_ICON}Scan to add<input type="file" accept="image/*" capture="environment" id="rScan" class="hide"></label>

@@ -5,9 +5,11 @@ import { addFridge, renameFridge, deleteFridge, canDeleteFridge, fridgeName } fr
 import { openSheet, closeSheet } from '../sheet.js';
 import { render } from '../render.js';
 import { toast } from '../toast.js';
+import { canEditOrSay } from '../edit-guard.js';
 
 // id не задан — новый холодильник
 export function fridgeSheet(id) {
+  if (!canEditOrSay()) return; // viewer: ничего не меняем (итерация 36)
   const canDel = id && canDeleteFridge(id);
   openSheet(`<h3>${id ? 'Fridge' : 'New fridge'}</h3>
     <label class="f" for="frName">Name</label><input class="in" id="frName" value="${id ? esc(fridgeName(id)) : ''}" placeholder="e.g. Fridge 2, Freezer, Shelf" autocomplete="off">

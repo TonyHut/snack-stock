@@ -8,6 +8,7 @@ import { render } from '../render.js';
 import { renderAccount } from './account.js';
 import { renderErrors } from './errors.js';
 import { renderTeam } from './team.js';
+import { canEditOrSay } from '../edit-guard.js';
 
 const WHERE = {
   claude: 'Your data is saved to your Claude account, so it is the same on every device where you open this page. Download a backup now and then anyway.',
@@ -24,6 +25,7 @@ export function renderMore() {
 }
 
 function restore(txt) {
+  if (!canEditOrSay()) return; // viewer: ничего не меняем (итерация 36)
   try {
     const n = restoreBackup(txt);
     render();

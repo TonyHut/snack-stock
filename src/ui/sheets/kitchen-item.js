@@ -10,9 +10,11 @@ import { render } from '../render.js';
 import { toast } from '../toast.js';
 import { confetti } from '../fx.js';
 import { lookup as lookupProduct, fetchImage as fetchProductImage } from '../../providers/product-info/openfoodfacts.js';
+import { canEditOrSay } from '../edit-guard.js';
 
 // opt.barcode — новый продукт со сканера; opt.fridge — в какой холодильник по умолчанию
 export function kitchenItemSheet(id, opt = {}) {
+  if (!canEditOrSay()) return; // viewer: ничего не меняем (итерация 36)
   const fs = fridges();
   const it = id ? { ...state.kitchen.items[id] }
     : { id: uid(), name: '', fridge: opt.fridge || fs[0].id, qty: 0, icon: '', photo: '', barcode: opt.barcode || '', created: Date.now() };
