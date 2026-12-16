@@ -11,6 +11,36 @@ service cloud.firestore {
     function canRead(wsId) { return signedIn() && request.auth.uid in workspace(wsId).members; }
     function canWrite(wsId) { return canRead(wsId) && role(wsId) in ['owner', 'editor']; }
 
+    // --- Проверка данных (итерация 25): база принимает только знакомые поля нужного типа и размера ---
+    function str(v, max) { return v is string && v.size() <= max; }
+    function optStr(d, k, max) { return !(k in d) || str(d[k], max); }
+    function optNum(d, k) { return !(k in d) || d[k] is number; }
+    // Товар склада и продукт кухни (у кухни fridge вместо cat). photo — картинка data URL, до ~400 КБ.
+    function validItem(d, id) {
+      return d.keys().hasOnly(['id', 'name', 'cat', 'qty', 'icon', 'photo', 'cut', 'barcode', 'created', 'upd', 'fridge'])
+        && (!('id' in d) || d.id == id)
+        && str(d.name, 120) && d.name.size() > 0
+        && d.qty is int && d.qty >= 0 && d.qty <= 1000000
+        && optStr(d, 'cat', 32) && optStr(d, 'fridge', 64) && optStr(d, 'icon', 16) && optStr(d, 'barcode', 64)
+        && optStr(d, 'photo', 400000) && (!('cut' in d) || d.cut is bool)
+        && optNum(d, 'created') && optNum(d, 'upd');
+    }
+    function validFridge(d, id) {
+      return d.keys().hasOnly(['id', 'name', 'created']) && d.id == id && str(d.name, 60) && optNum(d, 'created');
+    }
+    // Событие истории. by = { uid, name } — кто изменил (кухня).
+    function validEvent(d, id) {
+      return d.keys().hasOnly(['id', 't', 'item', 'name', 'd', 'after', 'k', 'machine', 'fridge', 'by'])
+        && d.id == id && d.t is number && str(d.item, 64) && str(d.name, 120)
+        && d.d is number && d.after is number && d.k in ['in', 'out', 'count']
+        && optStr(d, 'machine', 64) && optStr(d, 'fridge', 64)
+        && (!('by' in d) || (d.by is map && d.by.keys().hasOnly(['uid', 'name']) && str(d.by.uid, 128) && str(d.by.name, 120)));
+    }
+    // История не переписывается: повторная запись того же события разрешена, только если ничего не меняется
+    // (перенос истории с двух телефонов). Удалить можно только свежее событие — это Undo (окно 15 минут).
+    function sameAsBefore() { return request.resource.data.diff(resource.data).affectedKeys().size() == 0; }
+    function fresh() { return resource.data.t is number && resource.data.t > request.time.toMillis() - 15 * 60 * 1000; }
+
     // Склад. Роли участников: owner (владелец), editor (может менять), viewer (только смотрит)
     match /workspaces/{wsId} {
       allow read: if signedIn() && (wsId == request.auth.uid || request.auth.uid in resource.data.members);
@@ -26,32 +56,39 @@ service cloud.firestore {
 
       match /items/{itemId} {
         allow read: if canRead(wsId);
-        allow write: if canWrite(wsId);
+        allow create, update: if canWrite(wsId) && validItem(request.resource.data, itemId);
+        allow delete: if canWrite(wsId);
       }
-      match /log/{month} {          // старая история (до итерации 24): месяц = { entries }. Только для переноса
+      match /log/{month} {          // старая история (до итерации 24): месяц = { entries }. Только читать — для переноса
         allow read: if canRead(wsId);
-        allow write: if canWrite(wsId);
+        allow write: if false;
       }
       match /events/{eventId} {     // история склада с итерации 24: одно событие = один документ
         allow read: if canRead(wsId);
-        allow write: if canWrite(wsId);
+        allow create: if canWrite(wsId) && validEvent(request.resource.data, eventId);
+        allow update: if canWrite(wsId) && sameAsBefore();
+        allow delete: if canWrite(wsId) && fresh();
       }
       // Кухня (итерация 15): продукты, холодильники, история кухни. Права пока те же, что у склада.
       match /kitchen/{itemId} {
         allow read: if canRead(wsId);
-        allow write: if canWrite(wsId);
+        allow create, update: if canWrite(wsId) && validItem(request.resource.data, itemId);
+        allow delete: if canWrite(wsId);
       }
       match /fridges/{fridgeId} {
         allow read: if canRead(wsId);
-        allow write: if canWrite(wsId);
+        allow create, update: if canWrite(wsId) && validFridge(request.resource.data, fridgeId);
+        allow delete: if canWrite(wsId);
       }
-      match /klog/{month} {
+      match /klog/{month} {         // старая история кухни: только читать
         allow read: if canRead(wsId);
-        allow write: if canWrite(wsId);
+        allow write: if false;
       }
       match /kevents/{eventId} {    // история кухни с итерации 24
         allow read: if canRead(wsId);
-        allow write: if canWrite(wsId);
+        allow create: if canWrite(wsId) && validEvent(request.resource.data, eventId);
+        allow update: if canWrite(wsId) && sameAsBefore();
+        allow delete: if canWrite(wsId) && fresh();
       }
       // Журнал ошибок (итерация 20). Записать ошибку может любой участник склада (даже viewer),
       // только новую и только от своего имени; читать и чистить — только владелец. Менять записи нельзя.

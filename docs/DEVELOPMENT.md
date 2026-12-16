@@ -27,6 +27,8 @@ npm run serve    # http://localhost:8080 (PORT=xxxx для другого пор
 ## Проверка перед PR
 Автотесты: `npm test` (встроенный в Node `node:test`, файлы `test/*.test.js`; запускаются и в CI перед сборкой).
 Тесты — для модулей без DOM (`src/modules/*`, `src/core/*`): облако в них подменяется «ненастоящим» объектом.
+Правила базы: `npm run test:rules` — сам поднимает эмулятор Firestore (нужна Java 21+), гоняет `test/rules/*.test.js`
+и выключает его. Тоже в CI. Меняешь `firestore.rules` — допиши тест: что можно и что нельзя.
 Ручной сценарий: добавить товар, +/−, Undo, точное количество,
 Order (текст и ссылка WhatsApp), History, Bulk add, Backup → Restore, скан фото со штрихкодом,
 фото товара (фон удаляется, переключатель Clean/Original).
