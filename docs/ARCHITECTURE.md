@@ -22,7 +22,7 @@ src/
                             listen(коллекция, …) — общий кусок, им же слушается кухня
     storage/claude-cloud.js облако Claude (claude.use('db')), только внутри артефакта
     firebase/app.js         подключение к Firebase по конфигу из core/config.js (+ эмуляторы на localhost/?emu,
-                            + App Check reCAPTCHA v3, если задан APP_CHECK_SITE_KEY — итерация 33)
+                            + App Check reCAPTCHA Enterprise, если задан APP_CHECK_SITE_KEY — итерация 33)
     firebase/auth.js        вход: email + пароль
     firebase/store.js       база Firestore: склад (свой или чужой по приглашению) + адаптер под cloud-sync
     firebase/team.js        команда: users/{uid}, приглашения, вступить, роли, убрать, уйти, переименовать склад

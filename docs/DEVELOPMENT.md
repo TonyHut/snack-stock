@@ -26,12 +26,13 @@ npm run serve    # http://localhost:8080 (PORT=xxxx для другого пор
 
 ## App Check (итерация 33)
 Защита от чужих скриптов: `apiKey` публичный, и без App Check кто угодно может слать запросы в нашу базу и тратить
-бесплатный лимит. С App Check каждый запрос несёт «пропуск» reCAPTCHA v3 — он выдаётся только на нашем сайте.
-1. https://www.google.com/recaptcha/admin/create → тип **reCAPTCHA v3** (Score based), домены `tonyhut.github.io`
-   (и `localhost`, если надо). Получишь два ключа: **ключ сайта** (публичный) и **секретный**.
-2. Firebase Console → **App Check** → Apps → наше веб-приложение → **reCAPTCHA** → вставить **секретный** ключ → Save.
-3. **Ключ сайта** → `APP_CHECK_SITE_KEY` в `src/core/config.js` → PR → merge.
-4. 1–2 дня смотреть App Check → APIs → Cloud Firestore / Authentication: почти все запросы должны быть **Verified**.
+бесплатный лимит. С App Check каждый запрос несёт «пропуск» reCAPTCHA Enterprise (в консоли — **Fraud Defense**),
+он выдаётся только на нашем сайте. Старая reCAPTCHA (Classic, v3) Google объявил устаревшей — её не используем.
+1. Firebase Console → **App Check** → Apps → `snack-stock` (Web App) → блок **Fraud Defense (reCAPTCHA Enterprise)**:
+   ключ сайта (`6L…`, домен `tonyhut.github.io`), **Token time to live = 1 день** → **Save**.
+   1 день: каждое обновление пропуска — одна проверка, бесплатно 10 тыс. в месяц.
+2. Тот же ключ сайта → `APP_CHECK_SITE_KEY` в `src/core/config.js` → PR → merge.
+3. 1–2 дня смотреть App Check → APIs → Cloud Firestore / Authentication: почти все запросы должны быть **Verified**.
    Только потом там же нажать **Enforce** (сначала Firestore, потом Authentication). Раньше нельзя: телефоны
    со старой версией сайта (без App Check) перестанут работать, пока не обновятся.
 - На эмуляторе (`?emu`) App Check выключен. Пока ключа нет (`''`) — тоже выключен, ничего не меняется.

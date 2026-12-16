@@ -23,8 +23,8 @@ export const FIREBASE = {
   appId: '1:372044576758:web:ac94a5f710ec0d9c5739d7',
 };
 
-// App Check (итерация 33): ключ САЙТА reCAPTCHA v3 (публичный, его видно всем — это нормально).
-// Секретный ключ кладётся только в Firebase Console → App Check, не сюда. '' = App Check выключен.
+// App Check (итерация 33): ключ сайта reCAPTCHA Enterprise / Fraud Defense (публичный, его видно всем — это нормально).
+// Тот же ключ вписан в Firebase Console → App Check. '' = App Check выключен.
 // Как получить: docs/DEVELOPMENT.md, раздел «App Check».
 export const APP_CHECK_SITE_KEY = '';
 
