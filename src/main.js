@@ -33,6 +33,7 @@ import { initScanButtons } from './ui/sheets/barcode.js';
 import { showInAppBar } from './ui/sheets/camera-help.js';
 import { watchCamera } from './providers/platform/camera.js';
 import { initUpdater } from './ui/updater.js';
+import { enableOffline } from './providers/platform/offline.js';
 import { restockSheet } from './ui/sheets/restock.js';
 import { waveIn } from './ui/fx.js';
 import { kitchenMoveSheet } from './ui/sheets/kitchen-move.js';
@@ -124,6 +125,7 @@ onNetworkChange(online => { state.online = online; render(); });
 render();
 waveIn(); // карточки появляются волной при открытии
 initUpdater(); // новая версия на сайте -> обновиться (важно для иконки на экране «Домой»)
+enableOffline(); // без интернета приложение открывается из сохранённой копии (итерация 34)
 
 // 3) Облако: внутри артефакта — облако Claude, на сайте — Firebase после входа
 const onCloudError = (kind, e) => {

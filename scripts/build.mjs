@@ -56,5 +56,7 @@ await cp('assets/demo', `${OUT}/demo`, { recursive: true }); // фото тов�
 // Установка как приложение (итерация 23): манифест + иконки. Без них Chrome пишет «Это приложение нельзя установить».
 await cp('src/manifest.webmanifest', `${OUT}/manifest.webmanifest`);
 await cp('assets/icons', `${OUT}/icons`, { recursive: true });
+// Работа без интернета (итерация 34): service worker с номером версии — новая версия = новый sw.js, браузер его обновит
+await writeFile(`${OUT}/sw.js`, (await readFile('src/sw.js', 'utf8')).replace('__VERSION__', VERSION));
 
 console.log(`Версия ${VERSION}. Готово: ${OUT}/index.html (${(html.length / 1024).toFixed(1)} KB) + ${OUT}/ort/ + ${OUT}/zx/ + ${OUT}/demo/`);

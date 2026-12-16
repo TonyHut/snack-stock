@@ -286,3 +286,9 @@ long newest = events.stream().mapToLong(Event::at).reduce(prev, Math::max);   //
     if (!appCheck.verify(req.getHeader("X-Firebase-AppCheck"))) { res.sendError(401); return; }
     chain.doFilter(req, res); } }
 ```
+
+## Итерация 34 — «кто первый»
+В Java то же самое — `CompletableFuture` с таймаутом и запасным значением:
+```java
+String page = fetchPage().completeOnTimeout(cachedPage(), 4, TimeUnit.SECONDS).join(); // сеть или копия через 4 с
+```
