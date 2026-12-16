@@ -277,3 +277,12 @@ long newest = events.stream().mapToLong(Event::at).reduce(prev, Math::max);   //
 ```java
 @Transactional void move(String itemId, int d, Event e) { items.addQty(itemId, d); events.save(e); }
 ```
+
+## Итерация 33 — проверка, откуда пришёл запрос
+На своём сервере это фильтр, который проверяет токен до контроллера (как App Check перед Firestore):
+```java
+@Component class AppCheckFilter extends OncePerRequestFilter {
+  protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain) throws IOException, ServletException {
+    if (!appCheck.verify(req.getHeader("X-Firebase-AppCheck"))) { res.sendError(401); return; }
+    chain.doFilter(req, res); } }
+```
