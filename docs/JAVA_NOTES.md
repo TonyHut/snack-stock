@@ -227,3 +227,10 @@ Manifest m = new ObjectMapper().readValue(new File("manifest.webmanifest"), Mani
 record Item(@NotBlank @Size(max = 120) String name, @Min(0) int qty) {}
 @PutMapping("/items/{id}") void save(@PathVariable String id, @Valid @RequestBody Item item) { ... }
 ```
+
+## Итерация 26 — копия объекта
+`structuredClone(obj)` — глубокая копия. В Java по умолчанию тоже копируется только ссылка; глубокую копию делают
+вручную, конструктором копирования или через сериализацию:
+```java
+Item copy = new Item(original.name(), original.qty());   // record неизменяемый — копировать часто не нужно вовсе
+```
