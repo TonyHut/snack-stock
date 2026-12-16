@@ -7,9 +7,10 @@ import { getFirebase } from '../firebase/app.js';
 // Поля, которые уходят в базу (те же перечислены в firestore.rules)
 const FIELDS = ['id', 't', 'code', 'msg', 'tech', 'stack', 'where', 'screen', 'user', 'uid', 'ua', 'ver'];
 
-export function createFirestoreErrorLog(user) {
+// wsId — открытый склад: ошибки участников видит его владелец
+export function createFirestoreErrorLog(user, wsId = user.uid) {
   const { db } = getFirebase();
-  const coll = collection(db, 'workspaces', user.uid, 'errors'); // пока у каждого свой склад: wsId = uid
+  const coll = collection(db, 'workspaces', wsId, 'errors');
   return {
     add: rec => setDoc(doc(coll, rec.id), Object.fromEntries(FIELDS.map(f => [f, rec[f] ?? '']))),
     list: async () => (await getDocs(query(coll, orderBy('t', 'desc'), limit(30)))).docs.map(d => ({ ...d.data(), sent: true })),

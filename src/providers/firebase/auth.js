@@ -1,12 +1,23 @@
 // Провайдер входа: email + пароль через Firebase Authentication.
 // Интерфейс: onUserChanged(cb), signIn, signUp, signOut, resetPassword.
-import { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut as fbSignOut, sendPasswordResetEmail } from 'firebase/auth';
+import { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut as fbSignOut, sendPasswordResetEmail, sendEmailVerification, reload } from 'firebase/auth';
 import { getFirebase } from './app.js';
 
 const auth = () => getFirebase().auth;
 
 // cb(user | null) — вызывается при входе, выходе и при старте приложения
-export const onUserChanged = cb => onAuthStateChanged(auth(), u => cb(u ? { uid: u.uid, email: u.email } : null));
+const toUser = u => u ? { uid: u.uid, email: String(u.email || '').toLowerCase(), verified: !!u.emailVerified } : null;
+export const onUserChanged = cb => onAuthStateChanged(auth(), u => cb(toUser(u)));
+// Подтверждение email (итерация 27): без него нельзя принять приглашение — иначе чужой email мог бы забрать его
+export const sendVerifyEmail = () => sendEmailVerification(auth().currentUser);
+// Человек нажал ссылку в письме -> перечитать вход (и пропуск для базы), вернуть свежего пользователя
+export async function refreshUser() {
+  const u = auth().currentUser;
+  if (!u) return null;
+  await reload(u);
+  await u.getIdToken(true);
+  return toUser(auth().currentUser);
+}
 
 export const signIn = (email, password) => signInWithEmailAndPassword(auth(), email, password);
 export const signUp = (email, password) => createUserWithEmailAndPassword(auth(), email, password);

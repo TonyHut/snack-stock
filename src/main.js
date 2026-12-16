@@ -5,7 +5,11 @@ import { state } from './core/state.js';
 import { initStorage, initKitchenStorage, attachCloud, saveLocal, saveKitchenLocal, uploadEvents, STOCK_COLLS, KITCHEN_COLLS } from './core/storage.js';
 import { KITCHEN_KEY, HISTORY_SYNC_DAYS } from './core/config.js';
 import { historySince, mergeEvents, missingEntries, addEntries } from './modules/history/sync.js';
-import { isDone, markDone } from './providers/storage/flags.js';
+import { isDone, markDone, getLocalWs, setLocalWs } from './providers/storage/flags.js';
+import { loadMe, saveMe, watchWorkspace, myInvites } from './providers/firebase/team.js';
+import { initTeamView, loadPending } from './ui/views/team.js';
+import { canEditNow } from './modules/team/team.js';
+import { toast } from './ui/toast.js';
 import { createLocalStorage } from './providers/storage/local.js';
 import { createMemoryStorage } from './providers/storage/memory.js';
 import { DEMO } from './core/demo.js';
@@ -88,6 +92,11 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-open],[data-chip],[data-kopen],[data-kchip],[data-hof],[data-act],[data-v]');
   if (!t) return;
   const act = t.dataset.act;
+  // Viewer только смотрит: шторки, которые меняют данные, не открываем (база всё равно не даст записать)
+  if ((t.dataset.open || t.dataset.kopen || ['add', 'bulk', 'run', 'kadd', 'kfridge', 'kfridge-edit'].includes(act)) && !canEditNow()) {
+    toast('View only. Ask the owner to let you edit.');
+    return;
+  }
   if (t.dataset.open) moveSheet(t.dataset.open);
   else if (t.dataset.chip) { state.filter = t.dataset.chip; resort(); }
   else if (t.dataset.kopen) kitchenMoveSheet(t.dataset.kopen);
@@ -187,6 +196,83 @@ function stopSync() {
   state.mode = 'local';
 }
 
+// --- Склады и команда (итерация 27) ---
+// Человек может состоять в нескольких складах (свой + по приглашению). На телефоне хранится один — открытый.
+let stopWs = null;     // перестать следить за документом склада
+let me = null;         // users/{uid}: { current, spaces }
+
+function setRole(role) {
+  document.documentElement.dataset.role = role || ''; // viewer -> CSS прячет кнопки, которые меняют данные
+}
+
+// Открыть склад wsId: сменить данные на телефоне, подключить облако, следить за ролями.
+async function openWorkspace(user, wsId) {
+  stopSync();
+  if (stopWs) { stopWs(); stopWs = null; }
+  // Данные на телефоне — от другого склада? Убрать (они в базе), чтобы не смешать склады.
+  const was = getLocalWs() || user.uid; // до итерации 27 на телефоне был только свой склад
+  if (was !== wsId) {
+    state.items = {}; state.logs = {};
+    state.kitchen = { fridges: {}, items: {}, logs: {} };
+    saveLocal(); saveKitchenLocal();
+  }
+  setLocalWs(wsId);
+  state.ws = { id: wsId, name: '', role: wsId === user.uid ? 'owner' : '', members: {}, names: {} };
+  setRole(state.ws.role);
+  startSync(await connectFirebaseCloud(user, { onError: onCloudError, wsId }), 'firebase', wsId);
+  journal.attachCloud(createFirestoreErrorLog(user, wsId)); // ошибки -> в журнал открытого склада (видит владелец)
+  stopWs = watchWorkspace(wsId, data => {
+    const role = data && data.members ? data.members[user.uid] : null;
+    if (!role) { // меня убрали из склада (или склада нет) -> обратно в свой
+      if (wsId !== user.uid) { toast('You no longer have access to that stockroom'); forgetSpace(user, wsId); }
+      return;
+    }
+    state.ws = { id: wsId, name: data.name || '', role, members: data.members, names: data.names || {} };
+    if (me && wsId !== user.uid && me.spaces[wsId] !== state.ws.name) { me.spaces[wsId] = state.ws.name; saveMe(user, me).catch(() => {}); }
+    setRole(role);
+    render();
+    loadPending();
+  }, e => {
+    // Убрали из склада -> база больше не даёт его читать: возвращаемся в свой
+    if (e && e.code === 'permission-denied' && wsId !== user.uid) { toast('You no longer have access to that stockroom'); forgetSpace(user, wsId); return; }
+    report(e, { code: 'ERR-SYNC-01', quiet: true });
+  });
+  if (me && me.current !== wsId) { me.current = wsId; saveMe(user, me).catch(e => report(e, { code: 'ERR-TEAM-01', quiet: true })); }
+  render();
+}
+
+async function forgetSpace(user, wsId) {
+  if (me) { delete me.spaces[wsId]; me.current = user.uid; await saveMe(user, me).catch(() => {}); }
+  await openWorkspace(user, user.uid);
+}
+
+async function reloadInvites(user) {
+  state.invites = await myInvites(user).catch(e => { report(e, { code: 'ERR-TEAM-01', quiet: true }); return []; });
+  render();
+}
+
+async function signedIn(user) {
+  me = await loadMe(user).catch(() => ({ current: user.uid, spaces: {} }));
+  me.spaces = me.spaces || {};
+  state.spaces = me.spaces;
+  const target = me.current && (me.current === user.uid || me.spaces[me.current]) ? me.current : user.uid;
+  await openWorkspace(user, target);
+  await reloadInvites(user);
+  if (state.invites.length) toast(`You are invited to ${state.invites[0].wsName}. Open More → Team to join.`);
+}
+
+initTeamView({
+  openWorkspace: wsId => openWorkspace(state.user, wsId),
+  reloadInvites: () => reloadInvites(state.user),
+  joined: async inv => {
+    me.spaces[inv.ws] = inv.wsName;
+    await openWorkspace(state.user, inv.ws);
+    await reloadInvites(state.user);
+  },
+  left: wsId => forgetSpace(state.user, wsId),
+  onUser: async u => { state.user = u; await reloadInvites(u); },
+});
+
 (async () => {
   if (DEMO) return; // в демо никакого облака и входа: ничего не уходит в базу
   const claudeCloud = await connectClaudeCloud({ onError: onCloudError });
@@ -196,15 +282,15 @@ function stopSync() {
   getFirebase();
   onUserChanged(async user => {
     stopSync();
+    if (stopWs) { stopWs(); stopWs = null; }
     state.user = user;
     state.authReady = true;
+    state.ws = null; state.invites = []; state.spaces = {}; me = null;
+    setRole('');
     if (user) {
-      try {
-        startSync(await connectFirebaseCloud(user, { onError: onCloudError }), 'firebase', user.uid);
-        journal.attachCloud(createFirestoreErrorLog(user)); // ошибки этого телефона -> в базу (и те, что были до входа)
-      }
+      try { await signedIn(user); }
       catch (e) { report(e, { code: 'ERR-SYNC-02', quiet: true }); showWarn('Could not open your online stock. Changes stay on this phone for now.'); }
-    }
+    } else setLocalWs(null);
     render();
   });
 })();

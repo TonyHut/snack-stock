@@ -20,6 +20,7 @@ export const CODES = {
   'ERR-CAM-02': 'Scan tapped, but the camera is blocked.',       // ui/sheets/camera-help.js: guardScan
   'ERR-CAM-03': 'The camera did not start.',                     // ui/sheets/camera-help.js: нет камеры / браузер не умеет
   'ERR-CAM-04': 'Scan tapped, but the camera did not open.',     // ui/sheets/camera-help.js: watchCameraOpened
+  'ERR-TEAM-01': 'Could not update the team. Check the internet and try again.', // ui/views/team.js
   'ERR-PHOTO-01': 'Background removal failed.',                  // ui/photo-field.js
 };
 

@@ -23,8 +23,10 @@ src/
     storage/claude-cloud.js облако Claude (claude.use('db')), только внутри артефакта
     firebase/app.js         подключение к Firebase по конфигу из core/config.js (+ эмуляторы на localhost/?emu)
     firebase/auth.js        вход: email + пароль
-    firebase/store.js       база Firestore: склад пользователя + адаптер под cloud-sync
-    storage/flags.js        отметки «уже сделано на этом телефоне» (snackstock.done.*): перенос истории — один раз
+    firebase/store.js       база Firestore: склад (свой или чужой по приглашению) + адаптер под cloud-sync
+    firebase/team.js        команда: users/{uid}, приглашения, вступить, роли, убрать, уйти, переименовать склад
+    storage/flags.js        отметки «уже сделано на этом телефоне» (snackstock.done.*): перенос истории — один раз;
+                            snackstock.ws — какой склад сейчас лежит на телефоне
     storage/persist.js      просьба к браузеру не удалять данные (navigator.storage.persist)
     product-info/openfoodfacts.js  справочник товаров: штрихкод -> название, тип, фото (Open Food Facts)
     platform/download.js    сохранить файл (Claude downloads или обычное скачивание)
@@ -53,6 +55,7 @@ src/
     demo/              пример данных для демо-режима (склад, кухня, история) — тот же формат, что настоящие данные
     errors/            where.js — стек -> «src/файл.js:строка» по таблице errmap.json;
                        journal.js — журнал: место в коде, телефон, облако (досылает то, что было до входа), список для More
+    team/              роли: canEdit, myRole/canEditNow/isOwnerNow, membersList, normalizeEmail/validEmail, actor (кто изменил)
     theme/             список тем (id, название, цвет статус-бара, цвета конфетти) и выбранная тема (snackstock.theme)
   ui/                  всё, что трогает DOM
     render.js          перерисовка шапки и открытой вкладки, переключение вкладок
@@ -65,6 +68,7 @@ src/
     account-badge.js   значок аккаунта в шапке: буква email + точка онлайн/офлайн, ведёт в More
     enable.js          setEnabled(кнопка, да/нет) — выключить кнопку или ссылку-кнопку (класс .off); guardOff — гасит нажатие
     error-popup.js     красный попап ошибки (текст + код · место), тап -> шторка с подробностями и «Copy details»
+    views/team.js      карточка Team в More: участники и роли, приглашение по email, Join/No, переключение складов, выйти
     views/             вкладки: stock, kitchen, order, history (переключатель Stock / Kitchen), more (+ account — карточка входа в More,
                        errors — карточка Errors в More)
     sheets/            шторки: move (шторка товара: быстрые −/+ и счётчик), count, item, bulk, barcode, restock (Take to machine);
@@ -118,7 +122,9 @@ Backup: `{ app: 'snack-stock', v: 1, at, items, logs, kitchen? }`. `kitchen` е�
 
 Firestore (тот же формат товаров и истории, плюс склад сверху — под будущие роли):
 ```
-workspaces/{wsId}                 { name, owner, members: { uid: 'owner'|'editor'|'viewer' }, created }
+workspaces/{wsId}                 { name, owner, members: { uid: 'owner'|'editor'|'viewer' }, names: { uid: email }, created }
+invites/{wsId}:{email}            { ws, wsName, email, role: 'editor'|'viewer', by, created } — приглашение (итерация 27)
+users/{uid}                       { current: wsId, spaces: { wsId: название } } — какой склад открыт, в каких состоит
 workspaces/{wsId}/items/{itemId}  товар
 workspaces/{wsId}/events/{id}     событие истории склада (с итерации 24), поля как в logs
 workspaces/{wsId}/log/{YYYY-MM}   { entries: [...] } — старая история, только для переноса
@@ -132,6 +138,18 @@ workspaces/{wsId}/errors/{id}     ошибка { id, t, code, msg, tech, stack, 
 Сейчас у каждого пользователя один личный склад: `wsId = uid`. Права проверяет сервер по `firestore.rules`:
 читать — участники склада; менять товары — owner и editor; менять склад (участников) — только owner;
 создать можно только свой склад и только себя владельцем.
+
+Команда (итерация 27):
+- Свой склад у каждого: `wsId = uid`. По приглашению человек состоит и в чужих (`users/{uid}.spaces`), открыт один
+  (`current`). На телефоне лежат данные только открытого склада: при переключении они заменяются данными из базы.
+- Приглашение по email: владелец создаёт `invites/{wsId}:{email}`. Приглашённый входит с этим email,
+  **подтверждает его** (письмо от Firebase) — иначе любой мог бы зарегистрироваться с чужим email и забрать приглашение —
+  и жмёт Join: добавляет себя в `members` с ролью из приглашения (правила сверяют роль с приглашением).
+- Роли меняет и людей убирает только владелец; владелец всегда остаётся владельцем. Участник может уйти сам.
+- Viewer: `<html data-role="viewer">` — CSS прячет кнопки, которые меняют данные; шторки не открываются; база не даст записать.
+- Коды ошибок (`ERR-…` и место в коде) видит только владелец (`showTech`). Ошибки участников пишутся в журнал
+  открытого склада — владелец видит их в More → Errors.
+- В истории склада и кухни — `by` (кто изменил); на складе показывается, если людей больше одного.
 
 Проверка данных (итерация 25) — тоже на сервере, в `firestore.rules`:
 - товар / продукт кухни: только знакомые поля (`id, name, cat, qty, icon, photo, cut, barcode, created, upd, fridge`),

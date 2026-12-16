@@ -6,6 +6,7 @@ import { KITCHEN_LOW, DEFAULT_FRIDGE } from '../../core/config.js';
 import { uid } from '../../core/utils.js';
 import { saveKitchenDoc, bumpKitchenItem, setKitchenQty, addKitchenEvent, removeKitchenEvent } from '../../core/storage.js';
 import { guess } from '../inventory/guess.js';
+import { actor } from '../team/team.js';
 
 const K = () => state.kitchen;
 
@@ -60,8 +61,8 @@ export function saveKitchenItem(it) {
 }
 export const deleteKitchenItem = id => saveKitchenDoc('items', id, null);
 
-// Кто меняет: { uid, name } вошедшего пользователя или null (телефон без входа)
-export const actor = () => state.user ? { uid: state.user.uid, name: String(state.user.email || '').split('@')[0] } : null;
+// Кто меняет — общий для склада и кухни, живёт в модуле команды
+export { actor };
 
 // Изменить количество на delta и записать в историю кухни. why: 'in' | 'out' | 'count'.
 // Возвращает { item, d, after, undo } или null, если ничего не изменилось. Логика как у склада (inventory.changeQty).

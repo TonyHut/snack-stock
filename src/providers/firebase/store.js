@@ -3,24 +3,27 @@
 //   workspaces/{wsId}                 склад: { name, owner, members: { uid: 'owner'|'editor'|'viewer' } }
 //   workspaces/{wsId}/items/{itemId}  товар (тот же формат, что в localStorage)
 //   workspaces/{wsId}/events/{id}     событие истории (с итерации 24; раньше log/{YYYY-MM} = { entries } за месяц)
-// Пока у каждого пользователя один личный склад: wsId = его uid.
+// У каждого свой личный склад (wsId = его uid); по приглашению можно состоять и в чужом (итерация 27).
 // Кто что может читать/менять, проверяет сама база: см. firestore.rules.
 import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, onSnapshot, increment, serverTimestamp } from 'firebase/firestore';
 import { getFirebase } from './app.js';
 import { createCloudSync } from '../storage/cloud-sync.js';
 
+// Свой личный склад (wsId = uid): создать, если ещё нет. names — чтобы участники видели email владельца.
 async function ensureWorkspace(db, user) {
   const ref = doc(db, 'workspaces', user.uid);
   const snap = await getDoc(ref);
   if (!snap.exists()) {
-    await setDoc(ref, { name: 'My stockroom', owner: user.uid, members: { [user.uid]: 'owner' }, created: serverTimestamp() });
+    await setDoc(ref, { name: 'My stockroom', owner: user.uid, members: { [user.uid]: 'owner' }, names: { [user.uid]: user.email }, created: serverTimestamp() });
+  } else if (!(snap.data().names || {})[user.uid]) {
+    await updateDoc(ref, { [`names.${user.uid}`]: user.email }); // склады до итерации 27
   }
-  return user.uid;
 }
 
-export async function connectFirebaseCloud(user, { onError }) {
+// wsId — какой склад открыть (с итерации 27 человек может состоять в чужом складе). По умолчанию — свой.
+export async function connectFirebaseCloud(user, { onError, wsId = user.uid }) {
   const { db } = getFirebase();
-  const wsId = await ensureWorkspace(db, user);
+  if (wsId === user.uid) await ensureWorkspace(db, user);
   const base = ['workspaces', wsId];
   // Адаптер: Firestore -> интерфейс cloud-sync (такой же, как у облака Claude)
   const adapter = {

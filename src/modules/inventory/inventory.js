@@ -5,6 +5,7 @@ import { uid } from '../../core/utils.js';
 import { saveItem, bumpItem, setItemQty, addEvent, removeEvent } from '../../core/storage.js';
 import { guess } from './guess.js';
 import { defaultMachine } from '../machines/machines.js';
+import { actor } from '../team/team.js';
 
 export const isLow = it => it.qty <= LOW_STOCK;
 
@@ -36,6 +37,8 @@ export function changeQty(id, delta, why, extra = {}) {
   if (k === 'count') setItemQty(next); else bumpItem(next, d);
   const e = { id: uid(), t: Date.now(), item: id, name: it.name, d, after, k, ...extra };
   if (k === 'out' && !e.machine) e.machine = defaultMachine().id;
+  const by = actor(); // кто изменил (с итерации 27 и на складе: людей в складе может быть несколько)
+  if (by) e.by = by;
   addEvent(e);
   const undo = () => {
     const cur = state.items[id];
