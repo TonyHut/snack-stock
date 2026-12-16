@@ -4,9 +4,9 @@ import { $ } from './core/utils.js';
 import { state } from './core/state.js';
 import { initStorage, initKitchenStorage, attachCloud, saveLocal, saveKitchenLocal, uploadEvents, STOCK_COLLS, KITCHEN_COLLS } from './core/storage.js';
 import { listenWithPhotos } from './core/photo-sync.js';
-import { KITCHEN_KEY, HISTORY_SYNC_DAYS } from './core/config.js';
-import { historySince, mergeEvents, missingEntries, addEntries } from './modules/history/sync.js';
-import { isDone, markDone, getLocalWs, setLocalWs } from './providers/storage/flags.js';
+import { KITCHEN_KEY, HISTORY_SYNC_DAYS, LIVE_HISTORY_DAYS } from './core/config.js';
+import { historySince, mergeEvents, missingEntries, addEntries, newestAt, withoutAt, addMissing, CATCHUP_MARGIN } from './modules/history/sync.js';
+import { isDone, markDone, getLocalWs, setLocalWs, getMark, setMark } from './providers/storage/flags.js';
 import { loadMe, saveMe, watchWorkspace, myInvites } from './providers/firebase/team.js';
 import { initTeamView, loadPending } from './ui/views/team.js';
 import { canEditNow } from './modules/team/team.js';
@@ -175,7 +175,12 @@ function startSync(c, mode, wsKey) {
 // История (итерация 24): каждое событие — отдельный документ в облаке.
 // 1) Один раз на этом телефоне для этого склада — перенос: всё, что есть на телефоне, и старая облачная история
 //    (документы «месяц = список») -> отдельные события. Повтор безопасен: id события = id документа.
-// 2) Дальше слушаем события за последние HISTORY_SYNC_DAYS дней и собираем из них историю телефона.
+// 2) Firebase (итерация 31): вся история живёт на телефоне. Из облака:
+//    - живое окно LIVE_HISTORY_DAYS: эти события берём из облака целиком (там правда, включая Undo с других телефонов);
+//    - догрузка: события, что попали в облако после метки (время сервера at), — только добавляем, ничего не удаляем.
+//      Так приходят и события телефона, который долго был без сети (время у них старое, а в облако попали сейчас).
+//      Первый раз на этом телефоне метки нет — скачиваем всю историю склада один раз.
+//    Облако без времени сервера (Claude) — как раньше: окно HISTORY_SYNC_DAYS.
 function syncHistory(c, wsKey, colls, get, set) {
   const flag = colls.logs + '.' + wsKey;
   if (!isDone(flag)) {
@@ -191,8 +196,24 @@ function syncHistory(c, wsKey, colls, get, set) {
       },
     });
   }
-  const since = historySince(HISTORY_SYNC_DAYS);
-  c.listen(colls.logs, { kind: 'event', since, onData: events => { set(mergeEvents(get(), events, since)); renderHistIfOpen(); } });
+  if (state.mode !== 'firebase') {
+    const since = historySince(HISTORY_SYNC_DAYS);
+    c.listen(colls.logs, { kind: 'event', since, onData: events => { set(mergeEvents(get(), events, since)); renderHistIfOpen(); } });
+    return;
+  }
+  const since = historySince(LIVE_HISTORY_DAYS);
+  c.listen(colls.logs, { kind: 'event', since, onData: events => { set(mergeEvents(get(), withoutAt(events), since)); renderHistIfOpen(); } });
+  const key = colls.logs + '.' + wsKey, mark = getMark(key);
+  c.listen(colls.logs, {
+    kind: 'event',
+    after: mark ? mark - CATCHUP_MARGIN : undefined, // без метки — вся история, один раз
+    onData: (events, { server }) => {
+      const next = addMissing(get(), events);
+      if (next) { set(next); renderHistIfOpen(); }
+      // Метка — по времени сервера. Если у событий его ещё нет (все старые) — «сутки назад» по часам телефона.
+      if (server) setMark(key, newestAt(events, getMark(key)) || Date.now() - 24 * 3600e3);
+    },
+  });
 }
 
 function stopSync() {

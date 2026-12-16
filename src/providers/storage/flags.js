@@ -8,3 +8,8 @@ export const markDone = key => { try { localStorage.setItem(PREFIX + key, '1'); 
 const WS_KEY = 'snackstock.ws';
 export const getLocalWs = () => { try { return localStorage.getItem(WS_KEY); } catch (e) { return null; } };
 export const setLocalWs = id => { try { if (id) localStorage.setItem(WS_KEY, id); else localStorage.removeItem(WS_KEY); } catch (e) { /* ничего */ } };
+
+// Метка истории (итерация 31): самое позднее время сервера (at), до которого история этого склада уже на телефоне.
+const MARK = 'snackstock.seen.';
+export const getMark = key => { try { return +localStorage.getItem(MARK + key) || 0; } catch (e) { return 0; } };
+export const setMark = (key, t) => { try { localStorage.setItem(MARK + key, String(t)); } catch (e) { /* ничего */ } };

@@ -38,3 +38,20 @@ export function addEntries(logs, entries) {
   for (const list of Object.values(out)) list.sort((a, b) => a.t - b.t);
   return out;
 }
+
+// --- Итерация 31: вся история на телефоне, из облака — только новое ---
+// at — время сервера, когда событие попало в облако. Телефон помнит самое позднее at, что уже видел («метка»),
+// и в следующий раз спрашивает только события с at >= метка − запас. Запас покрывает Undo (15 минут) и часы телефонов.
+export const CATCHUP_MARGIN = 60 * 60 * 1000;
+
+// Самое позднее at среди событий (или prev, если новее)
+export const newestAt = (events, prev = 0) => Object.values(events).reduce((m, e) => Math.max(m, e.at || 0), prev);
+
+// at нужно только для метки — в историю телефона его не кладём (формат истории не меняется)
+export const withoutAt = events => Object.fromEntries(Object.entries(events).map(([id, { at, ...e }]) => [id, e]));
+
+// Добавить из облака события, которых ещё нет на телефоне (по id). Ничего не удаляет. null — добавлять нечего.
+export function addMissing(logs, events) {
+  const add = missingEntries(logs, { all: Object.values(withoutAt(events)) });
+  return add.length ? addEntries(logs, add) : null;
+}

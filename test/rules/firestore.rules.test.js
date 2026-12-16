@@ -3,7 +3,7 @@
 import { test, before, after, beforeEach } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, increment } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, increment, serverTimestamp } from 'firebase/firestore';
 
 let env;
 const OWNER = 'alice', VIEWER = 'bob', STRANGER = 'eve';
@@ -100,4 +100,14 @@ test('фото: owner пишет и удаляет, viewer только чита
   await assertFails(setDoc(doc(db, `${W}/photos/i2`), { photo: 'x'.repeat(400001) })); // слишком большое
   await assertFails(setDoc(doc(db, `${W}/photos/i2`), { photo: 'x', cut: 'yes' }));
   await assertSucceeds(deleteDoc(doc(db, `${W}/photos/i1`)));
+});
+
+// --- Время сервера у события (итерация 31) ---
+test('событие: at — только время сервера; повторная запись может обновить только at', async () => {
+  const db = as(OWNER), e5 = event({ id: 'e5' });
+  await assertSucceeds(setDoc(doc(db, `${W}/events/e5`), { ...e5, at: serverTimestamp() }));
+  await assertFails(setDoc(doc(db, `${W}/events/e6`), { ...event({ id: 'e6' }), at: 123 }));    // время с телефона — нельзя
+  await assertSucceeds(setDoc(doc(db, `${W}/events/e5`), { ...e5, at: serverTimestamp() }));    // перенос ещё раз
+  await assertSucceeds(setDoc(doc(db, `${W}/events/e5`), e5));                                  // старая версия без at
+  await assertFails(setDoc(doc(db, `${W}/events/e5`), { ...e5, d: -5, at: serverTimestamp() })); // подмена
 });

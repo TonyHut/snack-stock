@@ -87,12 +87,20 @@ export function setItemQty(it) {
   saveLocal();
   cloud?.patch('items/' + it.id, { qty: it.qty, upd: it.upd || Date.now() }, null, bare(it));
 }
+// Событие истории -> облако. at — время сервера, когда событие попало в облако (итерация 31): по нему телефон
+// при следующем открытии спрашивает «что нового с прошлого раза». Своё at телефона не отправляем — его ставит сервер.
+// Если база не приняла (правила ещё старые, без поля at) — пишем без at, чтобы событие не пропало.
+function putEvent(coll, e) {
+  const { at, ...clean } = e;
+  return Promise.resolve(cloud.put(coll + '/' + e.id, clean, { stamp: 'at', quiet: true }))
+    .then(ok => { if (ok === false) cloud.put(coll + '/' + e.id, clean); });
+}
 // История: добавить / убрать одно событие
 export function addEvent(e) {
   const mk = monthKey(e.t);
   (state.logs[mk] = state.logs[mk] || []).push(e);
   saveLocal();
-  cloud?.put(STOCK_COLLS.logs + '/' + e.id, e);
+  if (cloud) putEvent(STOCK_COLLS.logs, e);
 }
 export function removeEvent(e) {
   const mk = monthKey(e.t);
@@ -105,7 +113,7 @@ export function removeEvent(e) {
 export function uploadEvents(logs = state.logs, coll = STOCK_COLLS.logs) {
   if (!cloud) return 0;
   let n = 0;
-  for (const list of Object.values(logs)) for (const e of list) if (e && e.id) { cloud.put(coll + '/' + e.id, e); n++; }
+  for (const list of Object.values(logs)) for (const e of list) if (e && e.id) { putEvent(coll, e); n++; }
   return n;
 }
 
@@ -137,7 +145,7 @@ export function addKitchenEvent(e) {
   const L = state.kitchen.logs, mk = monthKey(e.t);
   (L[mk] = L[mk] || []).push(e);
   saveKitchenLocal();
-  cloud?.put(KITCHEN_COLLS.logs + '/' + e.id, e);
+  if (cloud) putEvent(KITCHEN_COLLS.logs, e);
 }
 export function removeKitchenEvent(e) {
   const L = state.kitchen.logs, mk = monthKey(e.t);

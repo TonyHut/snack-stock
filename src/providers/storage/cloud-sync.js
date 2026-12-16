@@ -3,12 +3,17 @@
 // - количество меняем «прибавь d» (patch с inc), если облако это умеет — тогда правки двух людей складываются;
 // - слушаем изменения из облака и отдаём их приложению.
 // Конкретное облако (Claude, Firebase) передаёт сюда объект db с методами:
-//   db.doc(path).set(data) / .delete()
+//   db.doc(path).set(data, stamp) / .delete()   stamp (необязательно) — имя поля, куда облако само впишет СВОЁ время
+//                                                (итерация 31: at у событий истории). Облако без этого — просто игнорирует.
 //   db.doc(path).patch(fields, inc)   (необязательно) поменять только эти поля; inc = { поле: на сколько изменить }
-//   db.collection(name, { since }).onSnapshot(onNext, onError) -> (необязательно) функция отписки
-//      since (необязательно) — только документы с полем t >= since (свежая история, а не вся за годы)
+//   db.collection(name, { since, after }).onSnapshot(onNext, onError) -> (необязательно) функция отписки
+//      since (необязательно) — только документы с полем t >= since (время телефона, свежая история)
+//      after (необязательно) — только документы, попавшие в облако не раньше after (поле at, время сервера)
 // onError(вид, ошибка): вид — 'write' | 'quota' | 'read'.
 // Это паттерн «адаптер»: разные облака подгоняем под один интерфейс.
+
+// Время сервера в миллисекундах: у Firestore это объект Timestamp, у других облаков — уже число
+const toMs = v => (v && typeof v.toMillis === 'function' ? v.toMillis() : +v || 0);
 
 export function createCloudSync(db, onError) {
   const busy = {}, pend = {};
@@ -21,12 +26,13 @@ export function createCloudSync(db, onError) {
   // Записать документ целиком (data = null — удалить). Пока предыдущая запись того же документа в пути,
   // новая ждёт, а из нескольких ждущих уходит последняя.
   // Возвращает true, если сервер принял запись (false — отказ, undefined — встала в очередь).
-  async function put(path, data) {
+  // o.stamp — поле для времени сервера (см. выше); o.quiet — при отказе не предупреждать (вызвавший сам решит, что делать).
+  async function put(path, data, o = {}) {
     if (busy[path]) { pend[path] = data; return; }
     busy[path] = true;
     let ok = true;
-    try { data === null ? await db.doc(path).delete() : await db.doc(path).set(data); }
-    catch (e) { ok = false; fail(path, e); }
+    try { data === null ? await db.doc(path).delete() : await db.doc(path).set(data, o.stamp); }
+    catch (e) { ok = false; if (o.quiet) console.warn('cloud write refused', path, e); else fail(path, e); }
     busy[path] = false;
     if (path in pend) { const d = pend[path]; delete pend[path]; put(path, d); }
     return ok;
@@ -54,7 +60,8 @@ export function createCloudSync(db, onError) {
   function listen(name, o) {
     let first = true;
     const prefix = name + '/';
-    const u = db.collection(name, o.since ? { since: o.since } : undefined).onSnapshot(snap => {
+    const filter = o.since ? { since: o.since } : o.after ? { after: o.after } : undefined;
+    const u = db.collection(name, filter).onSnapshot(snap => {
       const server = !snap.metadata.fromCache;
       if (server) o.onServer?.(snap);
       if (first && server) {
@@ -63,9 +70,9 @@ export function createCloudSync(db, onError) {
       }
       const n = {};
       for (const d of snap.docs) {
-        const v = d.data();
+        const v = d.data({ serverTimestamps: 'estimate' }); // время сервера, которое ещё не пришло, — примерное
         if (o.kind === 'log') { if (v && Array.isArray(v.entries)) n[d.id] = v.entries.slice(); }
-        else if (o.kind === 'event') { if (v && v.t) n[d.id] = { ...v, id: d.id }; }
+        else if (o.kind === 'event') { if (v && v.t) n[d.id] = { ...v, id: d.id, ...(v.at ? { at: toMs(v.at) } : {}) }; }
         else if (o.kind === 'photo') { if (v && v.photo) n[d.id] = v; }
         else if (v && v.name) n[d.id] = { ...v, id: d.id };
       }

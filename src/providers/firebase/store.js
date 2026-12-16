@@ -5,7 +5,7 @@
 //   workspaces/{wsId}/events/{id}     событие истории (с итерации 24; раньше log/{YYYY-MM} = { entries } за месяц)
 // У каждого свой личный склад (wsId = его uid); по приглашению можно состоять и в чужом (итерация 27).
 // Кто что может читать/менять, проверяет сама база: см. firestore.rules.
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, onSnapshot, increment, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, onSnapshot, increment, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { getFirebase } from './app.js';
 import { createCloudSync } from '../storage/cloud-sync.js';
 
@@ -30,7 +30,8 @@ export async function connectFirebaseCloud(user, { onError, wsId = user.uid }) {
     doc: path => {
       const ref = doc(db, ...base, ...path.split('/'));
       return {
-        set: data => setDoc(ref, data),
+        // stamp — поле, куда сервер сам впишет своё время (не время телефона: у того часы могут врать)
+        set: (data, stamp) => setDoc(ref, stamp ? { ...data, [stamp]: serverTimestamp() } : data),
         delete: () => deleteDoc(ref),
         // Только эти поля; inc — «прибавь» на сервере (increment): правки двух людей складываются, а не затирают друг друга
         patch: (fields, inc) => updateDoc(ref, {
@@ -42,7 +43,9 @@ export async function connectFirebaseCloud(user, { onError, wsId = user.uid }) {
     collection: (name, o = {}) => ({
       onSnapshot: (next, err) => {
         const coll = collection(db, ...base, name);
-        const q = o.since ? query(coll, where('t', '>=', o.since)) : coll; // только свежая история
+        const q = o.since ? query(coll, where('t', '>=', o.since))                        // свежая история (время телефона)
+          : o.after ? query(coll, where('at', '>=', Timestamp.fromMillis(o.after)))       // попало в облако после after
+          : coll;
         return onSnapshot(q, { includeMetadataChanges: true }, next, err);
       },
     }),
