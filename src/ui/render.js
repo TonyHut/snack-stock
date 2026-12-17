@@ -6,6 +6,7 @@ import { renderStock, resortStock } from './views/stock.js';
 import { renderKitchen, resortKitchen, kitchenSummary } from './views/kitchen.js';
 import { renderOrder, resetOrder } from './views/order.js';
 import { renderHist } from './views/history.js';
+import { renderHome } from './views/home.js';
 import { renderMore } from './views/more.js';
 import { renderBadge } from './account-badge.js';
 import { renderRunButton } from './sheets/restock.js';
@@ -30,6 +31,7 @@ export function render() {
   waveIn({ resume: true }); // перерисовка посреди волны не обрывает её
   if (state.view === 'order') renderOrder();
   if (state.view === 'hist') renderHist();
+  if (state.view === 'home') renderHome();
   renderMore();
   renderBadge();
   renderRunButton();
@@ -45,13 +47,16 @@ export function showWarn(t) {
 // Пересортировать склад (или кухню) и перерисовать (фильтр, поиск)
 export function resort() { resortStock(); resortKitchen(); render(); }
 
-const VIEWS = ['stock', 'kitchen', 'order', 'hist', 'more'];
-// Итерация 37: большая шапка со сводкой — только на Stock и Kitchen; на остальных — узкая, с названием вкладки
+const VIEWS = ['home', 'stock', 'kitchen', 'order', 'hist', 'more'];
+// Итерация 37: большая шапка со сводкой — только на Home, Stock и Kitchen; на остальных — узкая, с названием вкладки
 const TITLES = { order: 'Shopping list', hist: 'History', more: 'More' };
 export function show(v) {
   state.view = v;
   for (const s of VIEWS) $('v-' + s).classList.toggle('hide', s !== v);
-  $('tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  // История живёт внутри Главной (итерация 38): своей вкладки нет, подсвечена Home, в шапке — «назад»
+  const tab = v === 'hist' ? 'home' : v;
+  $('tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === tab));
+  $('topBack').classList.toggle('hide', v !== 'hist');
   $('top').classList.toggle('mini', v in TITLES);
   $('topTitle').textContent = TITLES[v] ?? 'Snack Stock';
   setFab(v); // круглая «+»: на складе — товар, на кухне — продукт
@@ -63,4 +68,5 @@ export function show(v) {
   if (v === 'stock' || v === 'kitchen') waveIn();
 }
 
-export function renderHistIfOpen() { if (state.view === 'hist') renderHist(); }
+// Пришла история из облака: перерисовать то, что её показывает (история или Главная)
+export function renderHistIfOpen() { if (state.view === 'hist') renderHist(); if (state.view === 'home') renderHome(); }

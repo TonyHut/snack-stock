@@ -19,6 +19,7 @@
 <div class="demobar hide" id="demoBar">Demo: tap anything, nothing is saved. <a href="./">Open the real app</a></div>
 <div class="demobar hide" id="inAppBar"></div>
 <header class="top" id="top">
+  <button class="back hide" id="topBack" data-v="home" aria-label="Back to Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
   <h1 id="topTitle">Snack Stock</h1>
   <button class="me hide" id="me" data-v="more" aria-label="Account"></button>
   <div class="sum"><span><b id="sItems">0</b> items</span><span><b id="sUnits">0</b> <span id="sUnitsL">in stock</span></span><span class="low"><b id="sLow">0</b> running low</span></div>
@@ -27,8 +28,12 @@
 <main class="wrap">
   <div class="warn" id="warn"></div>
 
-  <section id="v-stock">
+  <section id="v-home">
     <button class="hint hide" id="acctHint" data-v="more">Not signed in: items are saved on this phone only. <b>Sign in</b></button>
+    <div id="home"></div>
+  </section>
+
+  <section id="v-stock" class="hide">
     <label class="scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M16 8v8"/></svg>Scan barcode<input type="file" accept="image/*" capture="environment" id="scanFile" class="hide"></label>
     <button class="reset" id="typeCode" style="margin:-4px auto 8px">No barcode or not reading? Type the digits</button>
     <button class="btn ghost wide runbtn" id="runBtn" data-act="run">Take to machine</button>
@@ -110,13 +115,13 @@
   </section>
 </main>
 
-<button class="btn fab" id="fab" data-act="add" aria-label="Add item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+<button class="btn fab hide" id="fab" data-act="add" aria-label="Add item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 
 <nav class="tabs" id="tabs">
-  <button data-v="stock" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18"/></svg>Stock</button>
+  <button data-v="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+  <button data-v="stock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18"/></svg>Stock</button>
   <button data-v="kitchen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M5 10h14M8 5v2M8 13v3"/></svg>Kitchen</button>
   <button data-v="order"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6h15l-2 9H8L6 3H3"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg>Order<span class="badge hide" id="badge"></span></button>
-  <button data-v="hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History</button>
   <button data-v="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</button>
 </nav>
 

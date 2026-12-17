@@ -39,3 +39,7 @@
 [data-skin=bright] .toast{border:2px solid #1B1B1F;box-shadow:var(--pop)}
 /* Тень чипсов не обрезается: у .chips прокрутка (overflow), поэтому даём место под тень */
 [data-skin=bright] .chips{padding:0 4px 5px 0}
+/* Главная (итерация 38): список внутри блока — без второй рамки; плитки цифр — как наклейки */
+[data-skin=bright] .hb .evs{border:0;box-shadow:none}
+[data-skin=bright] .tile{border:2px solid var(--line);background:var(--sel)}
+[data-skin=bright] .lm i{border:2px solid var(--line)}

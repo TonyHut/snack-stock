@@ -31,7 +31,7 @@ test('переименование не трогает количество; Und
   const { W } = await freshWorld();
   await put(`${W}/items/i1`, cola());
   const A = await phone(browser, 'A'), B = await phone(browser, 'B');
-  await A.p.click('[data-open="i1"] >> nth=0'); await sleep(300); await A.p.click('#mEdit'); await sleep(300);
+  await A.p.click('#v-stock [data-open="i1"] >> nth=0'); await sleep(300); await A.p.click('#mEdit'); await sleep(300);
   await A.p.fill('#iName', 'Cola Zero'); await A.p.click('#iOk'); await sleep(800);
   await minusOne(B.p);                                    // B списал, пока A переименовывал
   await sleep(1500);
@@ -39,7 +39,7 @@ test('переименование не трогает количество; Und
   assert.equal(it.name, 'Cola Zero');
   assert.equal(it.qty, 9);
   // A: −1 и сразу Undo
-  await A.p.click('[data-open="i1"] >> nth=0'); await sleep(300); await A.p.click('#sheet [data-sq="-1"]'); await sleep(300);
+  await A.p.click('#v-stock [data-open="i1"] >> nth=0'); await sleep(300); await A.p.click('#sheet [data-sq="-1"]'); await sleep(300);
   await A.p.click('#tundo'); await sleep(300); await A.p.mouse.click(200, 60);
   await sleep(2000);
   assert.equal((await get(`${W}/items/i1`)).qty, 9);

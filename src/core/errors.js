@@ -22,6 +22,7 @@ export const CODES = {
   'ERR-CAM-04': 'Scan tapped, but the camera did not open.',     // ui/sheets/camera-help.js: watchCameraOpened
   'ERR-TEAM-01': 'Could not update the team. Check the internet and try again.', // ui/views/team.js
   'ERR-PHOTO-01': 'Background removal failed.',                  // ui/photo-field.js
+  'ERR-HOME-01': 'A block on Home could not be shown.',           // ui/views/home.js: блок Главной упал (тихо)
 };
 
 const subs = [];

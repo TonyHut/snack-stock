@@ -229,4 +229,41 @@ textarea.in{height:140px;padding:10px 12px}
 .trow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap}
 .trow>span:first-child{flex:1 1 160px;min-width:0;overflow-wrap:anywhere}
 .trow .btn{height:38px;padding:0 12px}
-:root[data-role=viewer] :is(.scan,#typeCode,#runBtn,#fab,[data-act=add],[data-act=bulk],[data-act=kadd],[data-act=kfridge],#kFridgeEdit,#impBtn,#impFile,#impTxt,label[for=impFile],label[for=impTxt]){display:none!important}
+:root[data-role=viewer] :is(.scan,#typeCode,#runBtn,[data-act=run],#fab,[data-act=add],[data-act=bulk],[data-act=kadd],[data-act=kfridge],#kFridgeEdit,#impBtn,#impFile,#impTxt,label[for=impFile],label[for=impTxt]){display:none!important}
+/* Главная (итерация 38): блоки-карточки. Цвета — только из переменных темы, поэтому все три темы работают сами */
+.top.mini{display:flex;align-items:center}
+.back{width:44px;height:44px;margin-left:-12px;display:grid;place-items:center;color:var(--top-ink);flex:none}
+.back svg{width:26px;height:26px}
+.hb-actions{margin-bottom:12px}
+.hb-actions .acts .btn svg{width:22px;height:22px}
+.hb-actions .acts>:first-child{flex:2 1 0;white-space:nowrap}.hb-actions .acts>:last-child{flex:1 1 0}
+.hb-t{margin:0 0 8px;font-size:17px;font-weight:800}
+.hb-n{font-size:13px;color:var(--mut);margin:-4px 0 8px}
+.hb-empty{margin:0}
+.hb-ok{margin:0;color:var(--green);font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{background:var(--soft);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column}
+.tile b{font-size:28px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.tile span{font-size:13px;color:var(--mut)}
+.hl{display:grid;grid-template-columns:minmax(0,1fr) 20px;grid-template-areas:"t c" "p c";gap:6px 8px;width:100%;text-align:left;padding:8px 0}
+.hl+.hl{border-top:1px solid var(--line)}
+.hl-t{grid-area:t;font-weight:600}
+.hl-p{grid-area:p;display:flex;gap:6px;overflow:hidden}
+.hl>svg{grid-area:c;width:20px;height:20px;color:var(--mut);align-self:center}
+.lm{position:relative;flex:none}
+.lm .pic{width:44px;height:44px;border-radius:10px;font-size:22px}
+.lm i{position:absolute;right:2px;bottom:2px;font-style:normal;font-size:11px;font-weight:800;background:var(--red);color:#fff;border-radius:8px;min-width:18px;line-height:16px;text-align:center;padding:0 4px}
+.lm.more{width:44px;height:44px;display:grid;place-items:center;border-radius:10px;background:var(--soft);font-weight:800;font-size:14px;color:var(--mut)}
+.hr{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;padding:6px 0}
+.hr+.hr{border-top:1px solid var(--line)}
+.hr .pic{width:40px;height:40px;border-radius:10px;font-size:20px}
+.hr-m{display:flex;flex-direction:column}
+.hr-nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hr .sub{margin-top:0}
+.hr-r{text-align:right;white-space:nowrap}
+.hr-r b{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
+.hr-r small{font-size:12px;color:var(--mut);margin-left:3px}
+.hr.soon .hr-r b{color:var(--red)}
+.tr{font-weight:800}.tr.up{color:var(--green)}.tr.down{color:var(--red)}
+.hb .evs{border:0;border-radius:0;margin-bottom:10px}
+.hb .ev{padding:8px 0}

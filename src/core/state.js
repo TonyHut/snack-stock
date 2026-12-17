@@ -11,7 +11,7 @@ export const state = {
   online: true,    // есть ли интернет (для значка синхронизации)
   authReady: false,// уже знаем, вошёл ли пользователь (чтобы не мигать подсказкой)
   filter: 'All',   // фильтр списка: All / Low / категория
-  view: 'stock',   // открытая вкладка: stock / kitchen / order / hist / more
+  view: 'home',    // открытая вкладка: home / stock / kitchen / order / more; hist — история (открывается с Главной)
   // Кухня: свои продукты, отдельно от склада. Хранится под своим ключом (snackstock.kitchen).
   kitchen: {
     fridges: {},   // id -> { id, name, created }
