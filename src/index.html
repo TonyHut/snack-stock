@@ -18,8 +18,8 @@
 <body>
 <div class="demobar hide" id="demoBar">Demo: tap anything, nothing is saved. <a href="./">Open the real app</a></div>
 <div class="demobar hide" id="inAppBar"></div>
-<header class="top">
-  <h1>Snack Stock</h1>
+<header class="top" id="top">
+  <h1 id="topTitle">Snack Stock</h1>
   <button class="me hide" id="me" data-v="more" aria-label="Account"></button>
   <div class="sum"><span><b id="sItems">0</b> items</span><span><b id="sUnits">0</b> <span id="sUnitsL">in stock</span></span><span class="low"><b id="sLow">0</b> running low</span></div>
 </header>
@@ -61,7 +61,6 @@
   </section>
 
   <section id="v-order" class="hide">
-    <h2 class="sec">Shopping list</h2>
     <div class="chips ocats" id="ordCats"></div>
     <p class="note">Items with 10 or fewer left are on top with 10 ready to order. Tick what you need, change amounts, then send.</p>
     <div id="ordList"></div>
@@ -81,13 +80,11 @@
   </section>
 
   <section id="v-hist" class="hide">
-    <h2 class="sec">History</h2>
     <div class="seg seg2" id="histOf" style="margin-bottom:10px"><button data-hof="stock">Stock</button><button data-hof="kitchen">Kitchen</button></div>
     <div id="hist"></div>
   </section>
 
   <section id="v-more" class="hide">
-    <h2 class="sec">Items and backup</h2>
     <div class="card hide" id="acct"></div>
     <div class="card hide" id="team"></div>
     <div class="card">
@@ -113,7 +110,7 @@
   </section>
 </main>
 
-<button class="btn fab" id="fab" data-act="add">+ Item</button>
+<button class="btn fab" id="fab" data-act="add" aria-label="Add item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 
 <nav class="tabs" id="tabs">
   <button data-v="stock" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18"/></svg>Stock</button>

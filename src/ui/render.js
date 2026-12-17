@@ -11,6 +11,7 @@ import { renderBadge } from './account-badge.js';
 import { renderRunButton } from './sheets/restock.js';
 import { waveIn } from './fx.js';
 import { refreshSheet } from './sheet.js';
+import { setFab } from './fab.js';
 
 export function render() {
   const all = sortedItems(), low = all.filter(isLow);
@@ -45,14 +46,15 @@ export function showWarn(t) {
 export function resort() { resortStock(); resortKitchen(); render(); }
 
 const VIEWS = ['stock', 'kitchen', 'order', 'hist', 'more'];
+// Итерация 37: большая шапка со сводкой — только на Stock и Kitchen; на остальных — узкая, с названием вкладки
+const TITLES = { order: 'Shopping list', hist: 'History', more: 'More' };
 export function show(v) {
   state.view = v;
   for (const s of VIEWS) $('v-' + s).classList.toggle('hide', s !== v);
   $('tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
-  // Кнопка «+» внизу: на складе — товар, на кухне — продукт
-  $('fab').classList.toggle('hide', v !== 'stock' && v !== 'kitchen');
-  $('fab').dataset.act = v === 'kitchen' ? 'kadd' : 'add';
-  $('fab').textContent = v === 'kitchen' ? '+ Product' : '+ Item';
+  $('top').classList.toggle('mini', v in TITLES);
+  $('topTitle').textContent = TITLES[v] ?? 'Snack Stock';
+  setFab(v); // круглая «+»: на складе — товар, на кухне — продукт
   if (v === 'order') resetOrder();
   if (v === 'stock') resortStock();
   if (v === 'kitchen') resortKitchen();

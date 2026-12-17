@@ -33,6 +33,7 @@ import { initScanButtons } from './ui/sheets/barcode.js';
 import { showInAppBar } from './ui/sheets/camera-help.js';
 import { watchCamera } from './providers/platform/camera.js';
 import { initUpdater } from './ui/updater.js';
+import { initFab } from './ui/fab.js';
 import { enableOffline } from './providers/platform/offline.js';
 import { restockSheet } from './ui/sheets/restock.js';
 import { waveIn } from './ui/fx.js';
@@ -124,6 +125,7 @@ onNetworkChange(online => { state.online = online; render(); });
 
 render();
 waveIn(); // карточки появляются волной при открытии
+initFab(); // круглая «+» уезжает, пока листаешь вниз (итерация 37)
 initUpdater(); // новая версия на сайте -> обновиться (важно для иконки на экране «Домой»)
 enableOffline(); // без интернета приложение открывается из сохранённой копии (итерация 34)
 
