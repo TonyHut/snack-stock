@@ -9,6 +9,7 @@ import { picHtml } from '../pic.js';
 import { copy } from '../clipboard.js';
 import { toast } from '../toast.js';
 import { setEnabled, guardOff } from '../enable.js';
+import { qtyStepHtml, onQtyStep } from '../qty-step.js';
 
 let ord = {};        // id -> { on, n } — выбор пользователя, живёт пока открыта вкладка
 let cat = 'All';     // какой тип показан в списке: All / Snack / Drink / Other
@@ -23,7 +24,7 @@ const row = it => {
   return `<div class="ord${l.on ? ' on' : ''}${it.qty <= 0 ? ' out' : needsOrder(it) ? ' low' : ''}">
     <label><input type="checkbox" data-oc="${id}"${l.on ? ' checked' : ''} aria-label="Include ${esc(it.name)}">
     ${picHtml(it)}<span class="on-n"><b>${esc(it.name)}</b><span class="sub">${it.qty <= 0 ? 'Out' : esc(it.qty) + ' left'}</span></span></label>
-    <input class="num" type="number" inputmode="numeric" min="1" value="${l.n > 0 ? esc(l.n) : ''}" data-on="${id}" aria-label="Amount"></div>`;
+    ${qtyStepHtml(it.id, l.n)}</div>`;
 };
 
 export function renderOrder() {
@@ -115,6 +116,7 @@ export function initOrderView() {
     }
     renderSend();
   });
+  onQtyStep($('ordList'), id => ord[id], renderSend); // −/+ у количества (итерация 40)
   $('ordCats').addEventListener('click', e => {
     const b = e.target.closest('[data-ocat]');
     if (b) { cat = b.dataset.ocat; renderOrder(); }

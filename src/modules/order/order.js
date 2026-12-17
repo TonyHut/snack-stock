@@ -13,6 +13,13 @@ export const defaultLine = it => ({ on: false, n: needsOrder(it) ? ORDER_DEFAULT
 // Сколько заказать по строке: если поле пустое — ORDER_DEFAULT
 export const lineQty = line => line.n > 0 ? line.n : ORDER_DEFAULT;
 
+// Итерация 40: кнопки −/+ у количества. Любое нажатие = «хочу это заказать»: строка отмечается;
+// дошли до нуля — галочка снимается и поле пустое. Меньше нуля не бывает.
+export function stepLine(line, d) {
+  const n = Math.max(0, (line.n > 0 ? line.n : 0) + d);
+  return { on: n > 0, n };
+}
+
 // Сортировка заказа: меньше штук — выше (что кончилось или вот-вот), при равенстве — по алфавиту
 export const byQtyAsc = (a, b) => (a.qty - b.qty) || a.name.localeCompare(b.name);
 

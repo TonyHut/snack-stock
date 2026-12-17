@@ -1,7 +1,7 @@
 // Заказ: текст закупки, ссылка WhatsApp, раскладка по фото (src/modules/order/order.js)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { orderText, whatsappUrl, defaultLine, lineQty, photoGroups, familyOf } from '../src/modules/order/order.js';
+import { orderText, whatsappUrl, defaultLine, lineQty, photoGroups, familyOf, stepLine } from '../src/modules/order/order.js';
 import { ORDER_DEFAULT, LOW_STOCK } from '../src/core/config.js';
 
 const it = (id, name, qty, cat = 'Snack') => ({ id, name, qty, cat });
@@ -37,3 +37,13 @@ test('photoGroups: по 4 на фото, похожие рядом', () => {
   const first = g[0].map(l => familyOf(l.it));
   assert.equal(first.filter(f => f.endsWith('|red')).length, 3); // все Red Bull на одном фото
 });
+
+test('stepLine: + отмечает строку, − до нуля снимает галочку, меньше нуля не бывает', () => {
+  assert.deepEqual(stepLine({ on: false, n: ORDER_DEFAULT }, 1), { on: true, n: ORDER_DEFAULT + 1 }, 'заканчивается: 10 → 11 и галочка');
+  assert.deepEqual(stepLine({ on: false, n: 0 }, 1), { on: true, n: 1 }, 'пустая строка: + даёт 1');
+  assert.deepEqual(stepLine({ on: true, n: 2 }, -1), { on: true, n: 1 });
+  assert.deepEqual(stepLine({ on: true, n: 1 }, -1), { on: false, n: 0 }, 'до нуля — галочка снята');
+  assert.deepEqual(stepLine({ on: false, n: 0 }, -1), { on: false, n: 0 }, 'меньше нуля не уходит');
+  assert.deepEqual(stepLine({ on: false, n: NaN }, 1), { on: true, n: 1 }, 'мусор в поле считаем нулём');
+});
+

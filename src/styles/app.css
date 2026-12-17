@@ -95,16 +95,22 @@ h2.sec{font-size:22px;margin:8px 0 10px}
 .tm{font-size:13px;color:var(--mut);white-space:nowrap}
 .ocats{margin:0 0 4px}
 .ords{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card);margin-bottom:10px}
-.ord{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:8px;align-items:center;padding:4px 8px 4px 6px;border-bottom:1px solid var(--line)}
+.ord{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 8px 4px 6px;border-bottom:1px solid var(--line)}
 .ord:last-child{border-bottom:0}
 .ord label{display:grid;grid-template-columns:auto 32px minmax(0,1fr);gap:8px;align-items:center;cursor:pointer;min-height:38px}
 .ord.on{background:var(--sel)}
-.ord b{display:block;font-size:14px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ord b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:14px;line-height:1.2;overflow:hidden}
 .ord .sub{font-size:12px;color:var(--mut);margin-top:0}
 .ord.low .sub{color:var(--red);font-weight:600}.ord.out .sub{color:var(--red);font-weight:800;text-transform:uppercase}
 .ord input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--blue2)}
 .ord .pic{width:32px;height:32px;font-size:18px;border-radius:8px}
 .ord .num{height:34px;font-size:16px}
+/* Итерация 40: −/+ у количества. touch-action — чтобы быстрые тапы не приближали страницу на iPhone */
+.ostep{display:flex;align-items:center;gap:4px}
+.ostep .num{width:44px;padding:0 2px}
+.ost{width:36px;height:36px;border-radius:10px;background:var(--soft);color:var(--ink);font-size:22px;font-weight:800;line-height:1;touch-action:manipulation;flex:none}
+.ost.plus{background:var(--yel);color:var(--on-yel)}
+.ost:active{transform:scale(.9)}
 .seg2 button.on{background:var(--ink);color:var(--bg)}
 .ophotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px;margin:10px 0}
 .ophotos img{width:100%;border-radius:10px;border:1px solid var(--line);display:block}

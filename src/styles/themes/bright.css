@@ -43,3 +43,5 @@
 [data-skin=bright] .hb .evs{border:0;box-shadow:none}
 [data-skin=bright] .tile{border:2px solid var(--line);background:var(--sel)}
 [data-skin=bright] .lm i{border:2px solid var(--line)}
+/* Итерация 40: −/+ в списках закупки — клавиши как у шторки товара */
+[data-skin=bright] .ost{border:2px solid var(--line)}

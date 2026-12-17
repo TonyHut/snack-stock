@@ -334,3 +334,10 @@ abstract class Theme { abstract String shade();                     // --shade
 class Minimal extends Theme { String shade() { return "rgba(17,17,26,.08)"; } }
 ```
 Как `lift()` в наследнике сам берёт его `shade()`, так и `--lift` берёт `--shade` выбранной темы.
+
+## Итерация 40 — поменять объект на месте
+`Object.assign(line, stepLine(line, d))` — это как вызвать сеттеры у того же объекта, а не создать новый:
+```java
+Line next = OrderRules.step(line, d);   // чистая функция, легко тестировать
+line.setOn(next.on()); line.setN(next.n());   // все, кто держит ссылку на line, видят новое
+```
