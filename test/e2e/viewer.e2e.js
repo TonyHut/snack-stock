@@ -36,13 +36,16 @@ test('viewer видит снеки и кухню, но ничего не мож�
   await B.p.click('button[data-v="stock"]'); await sleep(400);
   for (const sel of ['#fab', '.scan', '#typeCode', '#runBtn', '[data-act="bulk"]'])
     assert.equal(await visible(B.p, sel), false, `на складе не видно ${sel}`);
+  await B.p.click('.tabs button[data-v="home"]'); await sleep(400);
+  for (const sel of ['#home .scan', '#home [data-act="run"]'])
+    assert.equal(await visible(B.p, sel), false, `на Главной не видно ${sel}`);
   await B.p.click('button[data-v="more"]'); await sleep(400);
   for (const sel of ['#impBtn', '#impTxt', 'label[for=impFile]'])
     assert.equal(await visible(B.p, sel), false, `в More не видно ${sel} (восстановление копии)`);
 
   // 3) Тап по товару и продукту кухни — правка не открывается
   await B.p.click('button[data-v="stock"]'); await sleep(400);
-  await B.p.click('[data-open="i1"] >> nth=0'); await sleep(500);
+  await B.p.click('#v-stock [data-open="i1"] >> nth=0'); await sleep(500);
   assert.equal(await isEditOpen(B.p), false, 'тап по товару не открывает −/+');
   await B.p.click('button[data-v="kitchen"]'); await sleep(400);
   await B.p.click('[data-kopen="k1"] >> nth=0'); await sleep(500);

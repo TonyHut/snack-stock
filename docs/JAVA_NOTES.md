@@ -316,3 +316,12 @@ recycler.addOnScrollListener(new RecyclerView.OnScrollListener() {
 });
 ```
 `FabRule.next` — как наш `nextFab`: только числа, без экрана, проверяется обычным JUnit.
+
+## Итерация 38 — Map и блоки как интерфейс
+`Map` в JS — это `HashMap` (точнее `LinkedHashMap`: порядок вставки сохраняется):
+```java
+Map<String, Integer> sold = new LinkedHashMap<>();
+sold.merge(e.item(), -e.d(), Integer::sum);   // как m.set(id, (m.get(id) || 0) - e.d)
+```
+А блок Главной — это интерфейс `interface HomeBlock { String id(); String render(); }`, и `List<HomeBlock> BLOCKS` —
+в Spring его собрали бы сами из всех `@Component`, которые реализуют интерфейс.

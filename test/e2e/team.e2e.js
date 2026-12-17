@@ -23,7 +23,8 @@ test('владелец приглашает bob, тот вступает, мен
   assert.equal((await qtyOf(B.p)).trim(), '10', 'bob видит склад alice');
   await minusOne(B.p); await sleep(2500);
   assert.equal((await get(`${W}/items/i1`)).qty, 9);
-  await A.p.click('button[data-v="hist"]'); await sleep(500);
+  await A.p.click('.tabs button[data-v="home"]'); await sleep(300);
+  await A.p.click('#home [data-v="hist"]'); await sleep(500);   // история — с Главной (итерация 38)
   assert.match(await A.p.evaluate(() => document.getElementById('hist').innerText), /bob/i, 'в истории видно, кто изменил');
   // bob → viewer: кнопки правки прячутся
   await A.p.click('button[data-v="more"]'); await sleep(300);
@@ -32,6 +33,6 @@ test('владелец приглашает bob, тот вступает, мен
   // убрать bob: он возвращается в свой склад
   await A.p.click('#team [data-remove]'); await A.p.click('#team [data-remove]'); await sleep(3000);
   await B.p.click('button[data-v="stock"]'); await sleep(500);
-  assert.equal(await B.p.locator('[data-open="i1"]').count(), 0, 'товаров alice в списке больше нет');
+  assert.equal(await B.p.locator('#v-stock [data-open="i1"]').count(), 0, 'товаров alice в списке больше нет');
   assert.deepEqual([...A.bad, ...B.bad], []);
 });

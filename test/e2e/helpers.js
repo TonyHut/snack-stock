@@ -76,7 +76,7 @@ export async function phone(browser, name, email = 'a@test.dev') {
 }
 // −1 у товара через шторку товара
 export async function minusOne(p, id = 'i1') {
-  await p.click(`[data-open="${id}"] >> nth=0`); await sleep(400);
+  await p.click(`#v-stock [data-open="${id}"] >> nth=0`); await sleep(400);
   await p.click('#sheet [data-sq="-1"]'); await sleep(300);
   await p.mouse.click(200, 60); await sleep(300);
 }
