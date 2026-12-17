@@ -1,6 +1,7 @@
 /* Тема «Minimal»: белый лист, чёрный текст, один акцент — красный, только для «заканчивается».
-   Без теней и градиентов, тонкие линии, системный шрифт телефона (ничего не грузится). */
-:root[data-skin=minimal]{--bg:light-dark(#FFFFFF,#0F0F10);--card:light-dark(#FFFFFF,#171718);--ink:light-dark(#111111,#F2F2F2);--mut:light-dark(#6B6B6B,#9A9A9A);--line:light-dark(#E6E6E6,#2A2A2C);--blue:#111111;--blue2:light-dark(#111111,#F2F2F2);--yel:light-dark(#111111,#F2F2F2);--soft:light-dark(#F4F4F5,#1F1F21);--red:light-dark(#D92D20,#FF6B60);--redbg:light-dark(#FDECEA,#2A1513);--green:light-dark(#1A7F37,#4ADE80);
+   Без градиентов, тонкие линии, системный шрифт телефона (ничего не грузится).
+   Итерация 39: у блоков рамка заметнее (--edge) и очень мягкая тень — на белом фоне иначе карточки сливались. */
+:root[data-skin=minimal]{--edge:light-dark(#CDCDD3,#3A3A40);--shade:light-dark(rgba(17,17,26,.08),rgba(0,0,0,.5));--bg:light-dark(#FFFFFF,#0F0F10);--card:light-dark(#FFFFFF,#171718);--ink:light-dark(#111111,#F2F2F2);--mut:light-dark(#6B6B6B,#9A9A9A);--line:light-dark(#E6E6E6,#2A2A2C);--blue:#111111;--blue2:light-dark(#111111,#F2F2F2);--yel:light-dark(#111111,#F2F2F2);--soft:light-dark(#F4F4F5,#1F1F21);--red:light-dark(#D92D20,#FF6B60);--redbg:light-dark(#FDECEA,#2A1513);--green:light-dark(#1A7F37,#4ADE80);
   --top:var(--bg);--top-ink:var(--ink);--on-yel:light-dark(#FFFFFF,#111111);--btn:light-dark(#111111,#F2F2F2);--on-btn:light-dark(#FFFFFF,#111111);--sel:var(--soft);--toast-act:var(--bg);--pic1:var(--soft);--pic2:var(--soft);--font:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
 [data-skin=minimal] .top{border-bottom:1px solid var(--line);padding-bottom:10px}
 [data-skin=minimal] .top.mini{padding-bottom:4px}

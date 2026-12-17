@@ -325,3 +325,12 @@ sold.merge(e.item(), -e.d(), Integer::sum);   // как m.set(id, (m.get(id) || 
 ```
 А блок Главной — это интерфейс `interface HomeBlock { String id(); String render(); }`, и `List<HomeBlock> BLOCKS` —
 в Spring его собрали бы сами из всех `@Component`, которые реализуют интерфейс.
+
+## Итерация 39 — переменная из переменной
+CSS-переменные похожи на константы, которые собирают одна другую, только тема может подменить «нижнюю»:
+```java
+abstract class Theme { abstract String shade();                     // --shade
+  String lift() { return "0 1px 2px " + shade() + ", 0 4px 14px " + shade(); } }   // --lift
+class Minimal extends Theme { String shade() { return "rgba(17,17,26,.08)"; } }
+```
+Как `lift()` в наследнике сам берёт его `shade()`, так и `--lift` берёт `--shade` выбранной темы.
