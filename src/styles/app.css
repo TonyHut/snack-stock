@@ -6,6 +6,11 @@
 :root{color-scheme:light dark;--bg:light-dark(#FBF9CA,#1a2016);--card:light-dark(#fffef2,#262e20);--ink:light-dark(#1e2a16,#FBF9CA);--mut:light-dark(#5a6650,#9CB687);--line:light-dark(#e2e2b8,#3a4630);--blue:#7B9268;--blue2:light-dark(#5f7a4b,#9CB687);--yel:#F2F098;--soft:light-dark(#f1f2d6,#141a11);--red:light-dark(#b8321f,#ff8a73);--redbg:light-dark(#fbe3d6,#3a1c14);--green:light-dark(#4f6b3a,#b9d6a2);
   /* Итерация 14: цвета, которые раньше были вписаны прямо в правила, — теперь переменные, чтобы темы могли их менять */
   --top:var(--blue);--top-ink:#1e2a16;--on-yel:#1e2a16;--btn:#7B9268;--on-btn:#1e2a16;--sel:light-dark(#f7f6c8,#323b29);--toast-act:light-dark(#F2F098,#5f7a4b);--pic1:light-dark(#fffef0,#46533a);--pic2:light-dark(#e9eccb,#2a3323);--font:Archivo,system-ui,sans-serif;--r:14px}
+:root{
+  /* Итерация 39: край и тень карточек. --edge — рамка блока (темнее, чем линии внутри него), --shade — цвет мягкой тени.
+     Тема меняет только эти два цвета; правило ниже, в конце файла */
+  --edge:light-dark(#d6d6a2,#4a573d);--shade:light-dark(rgba(60,70,25,.08),rgba(0,0,0,.35));
+  --lift:0 1px 2px var(--shade),0 4px 14px var(--shade)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--font);overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
@@ -76,11 +81,17 @@ button{cursor:pointer;border:0;background:none}
 h2.sec{font-size:22px;margin:8px 0 10px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
 .day{font-size:13px;font-weight:800;color:var(--mut);margin:14px 4px 6px}
-.ev{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;background:var(--card);border-bottom:1px solid var(--line)}
+.ev{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;background:var(--card);border-bottom:1px solid var(--line)}
+/* Итерация 39: строка истории — фото, название (до 2 строк) и подпись, справа число и время под ним */
+.ev .pic{width:40px;height:40px;border-radius:10px;font-size:20px}
+.ev-m{display:flex;flex-direction:column}
+.ev-nm{font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ev .sub{margin-top:2px}
+.ev-r{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
 .ev:first-of-type{border-radius:12px 12px 0 0}.ev:last-child{border-bottom:0}
 .evs{border-radius:12px;overflow:hidden;border:1px solid var(--line)}
-.d{font-weight:800;font-variant-numeric:tabular-nums;min-width:48px;white-space:nowrap}
-.d.in{color:var(--green)}.d.out{color:var(--red)}
+.d{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.2}
+.d.pos{color:var(--green)}.d.neg{color:var(--red)}
 .tm{font-size:13px;color:var(--mut);white-space:nowrap}
 .ocats{margin:0 0 4px}
 .ords{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card);margin-bottom:10px}
@@ -267,3 +278,7 @@ textarea.in{height:140px;padding:10px 12px}
 .tr{font-weight:800}.tr.up{color:var(--green)}.tr.down{color:var(--red)}
 .hb .evs{border:0;border-radius:0;margin-bottom:10px}
 .hb .ev{padding:8px 0}
+/* Итерация 39: блоки заметнее, но мягко — рамка чуть темнее внутренних линий и лёгкая тень. Внутри блока списки без своей рамки */
+.card,.gc,.evs,.ords,.btn.ghost{border-color:var(--edge);box-shadow:var(--lift)}
+.hb .evs{box-shadow:none}
+
