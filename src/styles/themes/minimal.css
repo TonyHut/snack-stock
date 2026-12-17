@@ -3,6 +3,7 @@
 :root[data-skin=minimal]{--bg:light-dark(#FFFFFF,#0F0F10);--card:light-dark(#FFFFFF,#171718);--ink:light-dark(#111111,#F2F2F2);--mut:light-dark(#6B6B6B,#9A9A9A);--line:light-dark(#E6E6E6,#2A2A2C);--blue:#111111;--blue2:light-dark(#111111,#F2F2F2);--yel:light-dark(#111111,#F2F2F2);--soft:light-dark(#F4F4F5,#1F1F21);--red:light-dark(#D92D20,#FF6B60);--redbg:light-dark(#FDECEA,#2A1513);--green:light-dark(#1A7F37,#4ADE80);
   --top:var(--bg);--top-ink:var(--ink);--on-yel:light-dark(#FFFFFF,#111111);--btn:light-dark(#111111,#F2F2F2);--on-btn:light-dark(#FFFFFF,#111111);--sel:var(--soft);--toast-act:var(--bg);--pic1:var(--soft);--pic2:var(--soft);--font:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
 [data-skin=minimal] .top{border-bottom:1px solid var(--line);padding-bottom:10px}
+[data-skin=minimal] .top.mini{padding-bottom:4px}
 [data-skin=minimal] .top h1{font-size:24px;font-weight:700;letter-spacing:-.3px}
 [data-skin=minimal] .sum{font-size:13px;color:var(--mut);opacity:1;margin-top:2px}
 [data-skin=minimal] .sum b{color:var(--ink);font-weight:700}
@@ -26,7 +27,7 @@
 [data-skin=minimal] .btn{border-radius:10px;font-weight:600}
 [data-skin=minimal] .btn.blue{background:var(--btn);color:var(--on-btn)}
 [data-skin=minimal] .card{border-radius:12px}
-[data-skin=minimal] .fab{border-radius:26px;box-shadow:0 4px 16px rgba(0,0,0,.18)}
+[data-skin=minimal] .fab{border-radius:50%;box-shadow:0 4px 16px rgba(0,0,0,.18)}
 [data-skin=minimal] .tabs svg{padding:3px 8px}
 [data-skin=minimal] .tabs button.on svg{background:none;color:var(--ink)}
 [data-skin=minimal] .tabs button.on::before{content:'';position:absolute;top:-1px;left:32%;right:32%;height:2px;border-radius:2px;background:var(--ink)}

@@ -57,7 +57,14 @@ button{cursor:pointer;border:0;background:none}
 .btn.blue{background:var(--blue2);color:var(--bg)}
 .btn.danger{background:none;color:var(--red);border:1px solid var(--red)}
 .btn.wide{width:100%}
-.fab{position:fixed;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:6;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.fab{position:fixed;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:6;box-shadow:0 6px 20px rgba(0,0,0,.25);
+  /* Итерация 37: круглая «+» вместо широкой «+ Item» — меньше закрывает карточки; листаешь вниз — уезжает за панель вкладок */
+  width:56px;height:56px;padding:0;border-radius:50%;transition:transform .25s ease,opacity .2s ease}
+.fab svg{width:28px;height:28px}
+.fab.away{transform:translateY(150px);opacity:0;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.fab{transition:none}}
+/* Под последним рядом карточек — место, чтобы круглая «+» его не закрывала */
+#v-stock,#v-kitchen{padding-bottom:64px}
 .tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:7}
 .tabs button{height:60px;font-size:13px;font-weight:600;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative}
 .tabs button.on{color:var(--ink);font-weight:800}
@@ -197,6 +204,13 @@ textarea.in{height:140px;padding:10px 12px}
 .demobar{background:var(--ink);color:var(--bg);font-size:13px;font-weight:600;text-align:center;padding:6px 10px;padding-top:calc(6px + env(safe-area-inset-top))}
 .demobar a{color:inherit;text-decoration:underline}
 .demobar:not(.hide)+.top{padding-top:14px}
+/* Итерация 37: узкая шапка на Order, History, More — только название вкладки и значок аккаунта */
+.top.mini{padding-top:calc(4px + env(safe-area-inset-top));padding-bottom:4px}
+.demobar:not(.hide)+.top.mini{padding-top:4px}
+.top.mini h1{font-size:22px;line-height:44px;letter-spacing:-.3px}
+.top.mini .sum{display:none}
+.top.mini .me{top:calc(4px + env(safe-area-inset-top))}
+.demobar:not(.hide)+.top.mini .me{top:4px}
 /* Итерация 20: ошибки — попап (тап = подробности) и список в More */
 .etoast{position:fixed;left:12px;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;background:var(--red);color:#fff;border-radius:12px;padding:10px 6px 10px 14px;display:none;align-items:center;gap:8px;z-index:31;cursor:pointer}
 .etoast.on{display:flex}.etoast>div{flex:1;min-width:0}

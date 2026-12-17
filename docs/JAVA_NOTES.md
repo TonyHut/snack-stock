@@ -307,3 +307,12 @@ String page = fetchPage().completeOnTimeout(cachedPage(), 4, TimeUnit.SECONDS).j
 public void changeQty(String id, int delta) { ... }
 ```
 А настоящая защита — на сервере, как у нас firestore.rules: клиенту верить нельзя.
+
+## Итерация 37 — слушатель прокрутки
+В Android (Java) то же самое — слушатель прокрутки списка, а решение вынесено в чистый метод, который легко тестировать:
+```java
+recycler.addOnScrollListener(new RecyclerView.OnScrollListener() {
+  @Override public void onScrolled(RecyclerView rv, int dx, int dy) { pos = FabRule.next(pos, pos.y() + dy); fab.setVisibility(pos.away() ? GONE : VISIBLE); }
+});
+```
+`FabRule.next` — как наш `nextFab`: только числа, без экрана, проверяется обычным JUnit.
