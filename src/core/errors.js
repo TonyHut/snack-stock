@@ -10,6 +10,8 @@ export const CODES = {
   'ERR-JS-02': 'Something went wrong in the background.',       // непойманная ошибка в async-коде (Promise)
   'ERR-SAVE-01': 'Could not save to the cloud. It is kept on this phone.', // cloud-sync: запись не прошла
   'ERR-SAVE-02': 'Cloud storage is full. Delete old items or history.',    // cloud-sync: квота
+  'ERR-STORE-01': 'Could not save on this phone. Download a backup in More.', // providers/storage: запись на телефон не прошла
+  'ERR-STORE-02': 'Phone storage did not open. Using the old storage.',     // main.js: IndexedDB не открылась (тихо, в журнал)
   'ERR-SYNC-01': 'Could not load data from the cloud.',          // cloud-sync: чтение (onSnapshot) упало
   'ERR-SYNC-02': 'Could not open your online stock.',            // main.js: connectFirebaseCloud упал
   'ERR-SCAN-01': 'The barcode reader failed.',                   // scanner/barcode.js: ошибка при чтении
