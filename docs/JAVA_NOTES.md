@@ -341,3 +341,13 @@ class Minimal extends Theme { String shade() { return "rgba(17,17,26,.08)"; } }
 Line next = OrderRules.step(line, d);   // чистая функция, легко тестировать
 line.setOn(next.on()); line.setN(next.n());   // все, кто держит ссылку на line, видят новое
 ```
+
+## Итерация 41 — сменить хранилище, не трогая остальное
+Провайдер хранения — это интерфейс, а IndexedDB и localStorage — две его реализации:
+```java
+interface LocalStore { CompletableFuture<Data> load(); void save(Data d); }
+class BrowserBox implements LocalStore { ... }      // local.js: ~5 МБ, отвечает сразу
+class DeviceDb implements LocalStore { ... }        // device.js: IndexedDB, отвечает потом
+LocalStore store = idbAvailable ? new DeviceDb(kv, legacy) : new BrowserBox();
+```
+`do { again = false; write(latest); } while (again);` — в Java пишется точно так же.

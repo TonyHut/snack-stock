@@ -80,6 +80,11 @@ button{cursor:pointer;border:0;background:none}
 .badge{position:absolute;top:2px;left:calc(50% + 6px);background:var(--red);color:#fff;font-size:11px;border-radius:9px;padding:0 5px;min-width:18px;line-height:18px}
 h2.sec{font-size:22px;margin:8px 0 10px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+/* Итерация 41: карточка «On this phone» — строки «название … значение» и полоска заполненности localStorage */
+.drow{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.drow b{font-weight:700;text-align:right}.drow .mut{color:var(--mut);font-weight:400;font-size:13px}
+.meter{height:8px;border-radius:4px;background:var(--soft);overflow:hidden;margin:8px 0 2px}
+.meter i{display:block;height:100%;background:var(--blue2)}.meter.hi i{background:var(--red)}
 .day{font-size:13px;font-weight:800;color:var(--mut);margin:14px 4px 6px}
 .ev{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;background:var(--card);border-bottom:1px solid var(--line)}
 /* Итерация 39: строка истории — фото, название (до 2 строк) и подпись, справа число и время под ним */

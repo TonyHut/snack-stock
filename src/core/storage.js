@@ -14,18 +14,22 @@ import { splitPhoto, photoChanged } from '../modules/photo/split.js';
 let local = null;   // провайдер локального хранения
 let cloud = null;   // провайдер облака (может не быть)
 
+// С итерации 41 провайдер отвечает либо сразу (память, localStorage), либо потом — Promise (IndexedDB).
+// init* всегда возвращают Promise: main.js ждёт его перед первой отрисовкой. Ответ «сразу» применяем тоже сразу —
+// так тесты и демо работают как раньше, без await.
+const whenLoaded = (got, apply) => typeof got?.then === 'function' ? got.then(apply) : Promise.resolve(apply(got));
 export function initStorage(localProvider) {
   local = localProvider;
-  const data = local.load();
-  state.items = data.items;
-  state.logs = data.logs;
+  return whenLoaded(local.load(), data => { state.items = data.items; state.logs = data.logs; });
 }
 // Кухня: свой локальный провайдер (другой ключ), то же облако, свои коллекции.
 let kitchenLocal = null;
 export function initKitchenStorage(localProvider) {
   kitchenLocal = localProvider;
-  state.kitchen = kitchenLocal.load();
+  return whenLoaded(kitchenLocal.load(), data => { state.kitchen = data; });
 }
+// Где лежат данные на телефоне: 'device' (IndexedDB), 'local' (localStorage), 'memory' (демо)
+export const storedWhere = () => local?.where || 'local';
 export const saveKitchenLocal = () => kitchenLocal.save(state.kitchen);
 
 // Коллекции в облаке. logs — новая история (событие = документ); legacy — старая (месяц = документ), только для переноса.
