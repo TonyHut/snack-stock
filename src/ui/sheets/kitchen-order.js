@@ -4,6 +4,7 @@ import { $, esc } from '../../core/utils.js';
 import { orderText, whatsappUrl, pickedLines, photoGroups, byQtyAsc } from '../../modules/order/order.js';
 import { collageFiles } from '../../modules/order/card.js';
 import { kitchenItems, kitchenDefaultLine, isKitchenLow, fridgeName, fridgeOf } from '../../modules/kitchen/kitchen.js';
+import { qtyStepHtml, onQtyStep } from '../qty-step.js';
 import { shareFiles, canShareFiles, downloadFiles } from '../../providers/platform/share.js';
 import { openSheet } from '../sheet.js';
 import { picHtml } from '../pic.js';
@@ -23,7 +24,7 @@ export function kitchenOrderSheet() {
     return `<div class="ord${it.qty <= 0 ? ' out' : isKitchenLow(it) ? ' low' : ''}">
       <label><input type="checkbox" data-oc="${id}" aria-label="Include ${esc(it.name)}">
       ${picHtml(it)}<span class="on-n"><b>${esc(it.name)}</b><span class="sub">${it.qty <= 0 ? 'Out' : esc(it.qty) + ' left'} · ${esc(fridgeName(fridgeOf(it)))}</span></span></label>
-      <input class="num" type="number" inputmode="numeric" min="1" value="${l.n > 0 ? esc(l.n) : ''}" data-on="${id}" aria-label="Amount"></div>`;
+      ${qtyStepHtml(it.id, l.n)}</div>`;
   };
   const low = all.filter(isKitchenLow), rest = all.filter(it => !isKitchenLow(it));
   openSheet(`<h3>Kitchen shopping list</h3>
@@ -84,6 +85,7 @@ export function kitchenOrderSheet() {
     if (v > 0) { l.on = true; const c = t.closest('.ord'); c.classList.add('on'); c.querySelector('[data-oc]').checked = true; }
     send();
   });
+  onQtyStep($('koList'), id => ord[id], send); // −/+ у количества, как в Order (итерация 40)
   $('koModes').onclick = e => { const b = e.target.closest('[data-omode]'); if (b) { mode = b.dataset.omode; send(); } };
   ['koWa', 'koCp', 'koShare'].forEach(id => guardOff($(id)));
   $('koCp').onclick = () => copy($('koText').textContent, 'List copied');

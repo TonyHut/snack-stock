@@ -37,3 +37,4 @@
 [data-skin=minimal] .hint b{color:var(--ink)}
 [data-skin=minimal] .sheet-bg{background:rgba(0,0,0,.3)}
 [data-skin=minimal] .toast button{text-decoration:underline}
+[data-skin=minimal] .ost.plus{background:var(--soft);color:var(--ink)} /* итерация 40: −/+ спокойные, без чёрных квадратов в каждой строке */
