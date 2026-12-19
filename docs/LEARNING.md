@@ -548,3 +548,15 @@ toast показывает уже `src/ui/actions.js`.
 а `do…while` один раз выполняет тело обязательно. В `flush()` (`src/providers/storage/device.js`) так устроена запись:
 записали; если пока писали, пришли новые нажатия (`again = true`), — записываем ещё раз, уже последнее состояние.
 Пять быстрых −1 = две записи, а не пять.
+
+## Итерация 42 — App Check с ключом из нашего проекта
+**Что сделали.** App Check (итерация 33) не работал: в Firebase 0 из 218 запросов с «пропуском». Код был верный,
+а ключ — нет: его сделали на старом сайте reCAPTCHA, а Firebase ищет ключ Fraud Defense в своём проекте `snack-stock-th`.
+Создали новый ключ там, вписали его в Firebase и в `src/core/config.js`. Enforce по-прежнему выключен.
+
+**Почему так.** Блок reCAPTCHA (Classic) в Firebase помечен «deprecated» — строить на нём смысла нет. Правильный
+путь один: ключ и проверка в одном проекте. Шаги записаны в `docs/DEVELOPMENT.md`, чтобы не повторить ошибку.
+
+**Концепт: импорт только нужного (tree shaking).** `import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check'`
+берёт из библиотеки две вещи по имени. Сборщик (esbuild, `scripts/build.mjs`) идёт по импортам и выбрасывает то, что
+никто не взял: класс `ReCaptchaV3Provider` в сборку не попадает. Смотри первые строки `src/providers/firebase/app.js`.

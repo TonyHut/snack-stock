@@ -351,3 +351,11 @@ class DeviceDb implements LocalStore { ... }        // device.js: IndexedDB, о�
 LocalStore store = idbAvailable ? new DeviceDb(kv, legacy) : new BrowserBox();
 ```
 `do { again = false; write(latest); } while (again);` — в Java пишется точно так же.
+
+## Итерация 42 — в сборку только то, что импортировали
+Ближе всего — ProGuard/R8 в Android: они удаляют из готового приложения классы, на которые никто не ссылается.
+```java
+import lib.appcheck.EnterpriseProvider;   // в коде есть ссылка только на него
+// lib.appcheck.V3Provider нигде не упомянут → R8 вырежет его из APK
+```
+В обычной Java так не бывает: весь jar лежит в classpath, лишние классы просто не загружаются.

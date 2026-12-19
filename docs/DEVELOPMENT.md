@@ -24,17 +24,28 @@ npm run serve    # http://localhost:8080 (PORT=xxxx для другого пор
   открыть http://localhost:8080/?emu — приложение подключится к эмуляторам (проект `demo-snack-stock`).
   С `?emu` приложение подменяет projectId на `demo-snack-stock` и в настоящую базу не пишет.
 
-## App Check (итерация 33)
+## App Check (итерации 33, 42)
 Защита от чужих скриптов: `apiKey` публичный, и без App Check кто угодно может слать запросы в нашу базу и тратить
-бесплатный лимит. С App Check каждый запрос несёт «пропуск» reCAPTCHA Enterprise (в консоли — **Fraud Defense**),
-он выдаётся только на нашем сайте. Старая reCAPTCHA (Classic, v3) Google объявил устаревшей — её не используем.
-1. Firebase Console → **App Check** → Apps → `snack-stock` (Web App) → блок **Fraud Defense (reCAPTCHA Enterprise)**:
-   ключ сайта (`6L…`, домен `tonyhut.github.io`), **Token time to live = 1 день** → **Save**.
-   1 день: каждое обновление пропуска — одна проверка, бесплатно 10 тыс. в месяц.
-2. Тот же ключ сайта → `APP_CHECK_SITE_KEY` в `src/core/config.js` → PR → merge.
-3. 1–2 дня смотреть App Check → APIs → Cloud Firestore / Authentication: почти все запросы должны быть **Verified**.
+бесплатный лимит. С App Check каждый запрос несёт «пропуск» **Fraud Defense** (бывшая reCAPTCHA Enterprise),
+он выдаётся только на нашем сайте. Старую reCAPTCHA (Classic, v3) Google закрывает: в Firebase у блока **reCAPTCHA**
+красное «deprecated» — её не используем.
+
+**Главное про ключ.** Ключ создаётся в Google Cloud **внутри проекта `snack-stock-th`**. Ключ с сайта
+google.com/recaptcha/admin (у него есть «секретный ключ») не подходит: итерация 33 работала с таким, и 17.12 в Firebase
+было 0 из 218 запросов Verified. Firebase проверяет пропуск в своём проекте и чужой ключ там не находит.
+
+1. https://console.cloud.google.com/security/recaptcha?project=snack-stock-th (Security → Fraud Defense; сверху выбран
+   проект snack-stock-th). Попросит включить API — **Enable**. **Create key**: имя любое, тип **Web**,
+   домен `tonyhut.github.io`, challenges / checkbox **выключены**, localhost не добавлять → **Create key**.
+   Скопировать ID ключа (`6L…`, публичный).
+2. Firebase Console → **App Check** → **Apps** → `snack-stock` (Web App) → блок **Fraud Defense** → новый ключ,
+   **Token time to live = 1 день** → **Save**. Блок **reCAPTCHA** оставить пустым.
+   1 день: пропуск обновляется примерно раз в полсуток на каждом телефоне; бесплатно 10 тыс. проверок в месяц.
+3. Тот же ключ → `APP_CHECK_SITE_KEY` в `src/core/config.js` → PR → merge.
+4. 1–2 дня смотреть App Check → **APIs** → Cloud Firestore / Authentication: почти все запросы должны быть **Verified**.
    Только потом там же нажать **Enforce** (сначала Firestore, потом Authentication). Раньше нельзя: телефоны
-   со старой версией сайта (без App Check) перестанут работать, пока не обновятся.
+   со старой версией сайта перестанут работать, пока не обновятся.
+- На бесплатном тарифе (Spark) у Fraud Defense только 4 уровня оценки (0.1, 0.3, 0.7, 0.9); порог по умолчанию 0.5 — не трогаем.
 - На эмуляторе (`?emu`) App Check выключен. Пока ключа нет (`''`) — тоже выключен, ничего не меняется.
 - Уведомления о расходах: на бесплатном тарифе (Spark) денег не списывают — при лимите база просто перестаёт
   отвечать до завтра. Бюджет и оповещения настраиваются только на тарифе Blaze (Google Cloud → Billing → Budgets).

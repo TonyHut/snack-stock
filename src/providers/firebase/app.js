@@ -16,8 +16,10 @@ export function getFirebase() {
   // Для разработки: http://localhost:8080/?emu — локальные эмуляторы вместо настоящей базы
   const emu = location.hostname === 'localhost' && new URLSearchParams(location.search).has('emu');
   const app = initializeApp(emu ? { ...FIREBASE, projectId: 'demo-snack-stock' } : FIREBASE);
-  // App Check (итерация 33): каждый запрос к базе несёт «пропуск» — подтверждение, что он пришёл с НАШЕГО сайта,
-  // а не из чужого скрипта с нашим apiKey (apiKey публичный). reCAPTCHA Enterprise (Fraud Defense) работает незаметно, без картинок.
+  // App Check (итерации 33, 42): каждый запрос к базе несёт «пропуск» — подтверждение, что он пришёл с НАШЕГО сайта,
+  // а не из чужого скрипта с нашим apiKey (apiKey публичный). Fraud Defense (бывшая reCAPTCHA Enterprise) работает
+  // незаметно, без картинок. Ключ должен быть создан в Google Cloud ВНУТРИ проекта snack-stock-th (docs/DEVELOPMENT.md).
+  // Импортируем только Enterprise-провайдер: старый ReCaptchaV3Provider (Classic) Google закрывает, и сборщик его выкинет.
   // Пока ключа нет или это эмулятор — выключено. Пропуска база начнёт требовать, когда в консоли включат Enforce.
   if (APP_CHECK_SITE_KEY && !emu) {
     try { initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(APP_CHECK_SITE_KEY), isTokenAutoRefreshEnabled: true }); }
