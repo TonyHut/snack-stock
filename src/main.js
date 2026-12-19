@@ -4,15 +4,17 @@ import { $ } from './core/utils.js';
 import { state } from './core/state.js';
 import { initStorage, initKitchenStorage, attachCloud, saveLocal, saveKitchenLocal, uploadEvents, STOCK_COLLS, KITCHEN_COLLS } from './core/storage.js';
 import { listenWithPhotos } from './core/photo-sync.js';
-import { KITCHEN_KEY, HISTORY_SYNC_DAYS, LIVE_HISTORY_DAYS } from './core/config.js';
+import { STORAGE_KEY, KITCHEN_KEY, HISTORY_SYNC_DAYS, LIVE_HISTORY_DAYS } from './core/config.js';
 import { historySince, mergeEvents, missingEntries, addEntries, newestAt, withoutAt, addMissing, CATCHUP_MARGIN } from './modules/history/sync.js';
-import { isDone, markDone, getLocalWs, setLocalWs, getMark, setMark } from './providers/storage/flags.js';
+import { isDone, markDone, getLocalWs, setLocalWs, getMark, setMark, clearMarks } from './providers/storage/flags.js';
 import { loadMe, saveMe, watchWorkspace, myInvites } from './providers/firebase/team.js';
 import { initTeamView, loadPending } from './ui/views/team.js';
 import { canEditNow } from './modules/team/team.js';
 import { toast } from './ui/toast.js';
 import { createLocalStorage } from './providers/storage/local.js';
 import { createMemoryStorage } from './providers/storage/memory.js';
+import { openKv } from './providers/storage/idb.js';
+import { createDeviceStorage } from './providers/storage/device.js';
 import { DEMO } from './core/demo.js';
 import { sampleStock, sampleKitchen } from './modules/demo/sample.js';
 import { connectClaudeCloud } from './providers/storage/claude-cloud.js';
@@ -63,17 +65,35 @@ const journal = createJournal({
 });
 catchGlobalErrors((e, code) => report(e, { code }));
 
-// 1) Данные с телефона — сразу, без ожидания сети
+// 1) Данные с телефона — без ожидания сети
 // Демо (?demo): пример в памяти вместо телефона — провайдеры взаимозаменяемы, остальной код не знает разницы
-if (DEMO) {
-  initStorage(createMemoryStorage(sampleStock()));
-  initKitchenStorage(createMemoryStorage(sampleKitchen()));
+// Итерация 41: на телефоне данные лежат в IndexedDB (много места). Первый раз они переезжают туда из localStorage.
+// Нет IndexedDB (старый браузер, артефакт Claude) — остаёмся на localStorage, как раньше.
+// ready — Promise: отрисовка и облако ждут, пока данные прочитаются (обычно это доли секунды).
+const ready = DEMO ? openDemo() : openDevice().catch(e => report(e, { code: 'ERR-STORE-02' }));
+
+function openDemo() {
   state.mode = 'demo';
   $('demoBar').classList.remove('hide');
-} else {
-  initStorage(createLocalStorage());
-  initKitchenStorage(createLocalStorage(KITCHEN_KEY, ['fridges', 'items', 'logs'])); // кухня — свой ключ
+  return Promise.all([initStorage(createMemoryStorage(sampleStock())), initKitchenStorage(createMemoryStorage(sampleKitchen()))]);
+}
+
+async function openDevice() {
   requestPersistentStorage(); // не ждём ответа: приложение работает в любом случае
+  // Запись на телефон не прошла: сказать один раз за запуск (красный попап + журнал) и забыть метки истории —
+  // при следующем запуске история скачается из облака целиком, без дыр.
+  let told = false;
+  const onFail = e => { clearMarks(); if (!told) { told = true; report(e, { code: 'ERR-STORE-01' }); } };
+  const STOCK = { key: STORAGE_KEY, fields: ['items', 'logs'], name: 'v1' };
+  const KITCHEN = { key: KITCHEN_KEY, fields: ['fridges', 'items', 'logs'], name: 'kitchen' }; // кухня — свой ключ
+  const old = p => createLocalStorage(p.key, p.fields, { onFail });
+  let kv = null;
+  try { kv = await openKv(); } catch (e) { report(e, { code: 'ERR-STORE-02', quiet: true }); }
+  for (const [p, init] of [[STOCK, initStorage], [KITCHEN, initKitchenStorage]]) {
+    if (!kv) { await init(old(p)); continue; }
+    try { await init(createDeviceStorage({ kv, name: p.name, fields: p.fields, legacy: old(p), onFail })); }
+    catch (e) { report(e, { code: 'ERR-STORE-02', quiet: true }); await init(old(p)); } // IndexedDB не читается — старое хранилище
+  }
 }
 
 // 2) Обработчики интерфейса
@@ -123,8 +143,7 @@ document.addEventListener('touchstart', () => {}, { passive: true });
 state.online = isOnline();
 onNetworkChange(online => { state.online = online; render(); });
 
-render();
-waveIn(); // карточки появляются волной при открытии
+ready.then(() => { render(); waveIn(); }); // карточки появляются волной при открытии — когда данные уже прочитаны
 initFab(); // круглая «+» уезжает, пока листаешь вниз (итерация 37)
 initUpdater(); // новая версия на сайте -> обновиться (важно для иконки на экране «Домой»)
 enableOffline(); // без интернета приложение открывается из сохранённой копии (итерация 34)
@@ -307,6 +326,7 @@ initTeamView({
 
 (async () => {
   if (DEMO) return; // в демо никакого облака и входа: ничего не уходит в базу
+  await ready; // сначала данные с телефона: облако сравнивает с ними (есть ли что залить в пустое облако)
   const claudeCloud = await connectClaudeCloud({ onError: onCloudError });
   if (claudeCloud) { startSync(claudeCloud, 'claude', 'claude'); return; }
   showWarn('');

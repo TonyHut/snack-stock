@@ -1,4 +1,4 @@
-// Вкладка «More»: добавление товаров, резервная копия, аккаунт, ошибки.
+// Вкладка «More»: добавление товаров, резервная копия, аккаунт, место на телефоне, ошибки.
 import { $ } from '../../core/utils.js';
 import { state } from '../../core/state.js';
 import { backupText, backupFilename, restoreBackup } from '../../modules/backup/backup.js';
@@ -7,6 +7,7 @@ import { copy } from '../clipboard.js';
 import { render } from '../render.js';
 import { renderAccount } from './account.js';
 import { renderErrors } from './errors.js';
+import { renderDevice } from './device.js';
 import { renderTeam } from './team.js';
 import { canEditOrSay } from '../edit-guard.js';
 
@@ -22,6 +23,7 @@ export function renderMore() {
   renderAccount();
   renderTeam();
   renderErrors();
+  renderDevice();
 }
 
 function restore(txt) {

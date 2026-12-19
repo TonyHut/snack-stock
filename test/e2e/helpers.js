@@ -81,5 +81,17 @@ export async function minusOne(p, id = 'i1') {
   await p.mouse.click(200, 60); await sleep(300);
 }
 export const qtyOf = (p, id = 'i1') => p.textContent(`[data-qty="${id}"] >> nth=0`);
+// Запись из базы на телефоне (IndexedDB 'snackstock', итерация 41), например 'v1/logs' или 'v1/pic/i1'
+export const deviceGet = (p, key) => p.evaluate(k => new Promise((res, rej) => {
+  const r = indexedDB.open('snackstock');
+  r.onerror = () => rej(r.error);
+  r.onsuccess = () => {
+    const db = r.result;
+    if (!db.objectStoreNames.contains('kv')) { db.close(); return res(null); }
+    const g = db.transaction('kv').objectStore('kv').get(k);
+    g.onsuccess = () => { db.close(); res(g.result ?? null); };
+    g.onerror = () => { db.close(); rej(g.error); };
+  };
+}), key);
 // id событий истории, что лежат на телефоне
-export const localEventIds = p => p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('snackstock.v1')).logs).flat().map(e => e.id).sort());
+export const localEventIds = async p => Object.values(await deviceGet(p, 'v1/logs') || {}).flat().map(e => e.id).sort();
