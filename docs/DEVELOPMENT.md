@@ -24,17 +24,32 @@ npm run serve    # http://localhost:8080 (PORT=xxxx для другого пор
   открыть http://localhost:8080/?emu — приложение подключится к эмуляторам (проект `demo-snack-stock`).
   С `?emu` приложение подменяет projectId на `demo-snack-stock` и в настоящую базу не пишет.
 
-## App Check (итерация 33)
+## App Check (итерации 33, 42)
 Защита от чужих скриптов: `apiKey` публичный, и без App Check кто угодно может слать запросы в нашу базу и тратить
-бесплатный лимит. С App Check каждый запрос несёт «пропуск» reCAPTCHA Enterprise (в консоли — **Fraud Defense**),
-он выдаётся только на нашем сайте. Старая reCAPTCHA (Classic, v3) Google объявил устаревшей — её не используем.
-1. Firebase Console → **App Check** → Apps → `snack-stock` (Web App) → блок **Fraud Defense (reCAPTCHA Enterprise)**:
-   ключ сайта (`6L…`, домен `tonyhut.github.io`), **Token time to live = 1 день** → **Save**.
-   1 день: каждое обновление пропуска — одна проверка, бесплатно 10 тыс. в месяц.
-2. Тот же ключ сайта → `APP_CHECK_SITE_KEY` в `src/core/config.js` → PR → merge.
-3. 1–2 дня смотреть App Check → APIs → Cloud Firestore / Authentication: почти все запросы должны быть **Verified**.
+бесплатный лимит. С App Check каждый запрос несёт «пропуск» reCAPTCHA, он выдаётся только на нашем сайте.
+
+**Какой ключ.** У нас ключ reCAPTCHA **v3** (создан на google.com/recaptcha/admin, у него есть ключ сайта и
+**секретный ключ**). Поэтому `APP_CHECK_PROVIDER = 'v3'` (`src/core/config.js`) и в консоли — блок **reCAPTCHA**.
+Итерация 33 по ошибке включила провайдер Enterprise: с таким ключом он не работает (17.12: Firestore 0 из 218
+запросов Verified). Google перенёс старые ключи в Google Cloud, но проверка по секретному ключу (siteverify)
+работает как раньше; Firebase рекомендует Enterprise для новых сайтов, но v3 поддерживает.
+
+1. Секретный ключ: https://www.google.com/recaptcha/admin → сайт Snack Stock → ⚙ Settings → **reCAPTCHA keys** →
+   **Copy secret key** (если открылся Google Cloud: Security → reCAPTCHA → ключ → **Key details** → **Use legacy key**).
+   Там же проверить: тип **Score based (v3)**, в доменах есть `tonyhut.github.io`.
+2. Firebase Console → **App Check** → вкладка **Apps** → `snack-stock` (Web App) → блок **reCAPTCHA** →
+   поле **reCAPTCHA secret key** = секретный ключ (не ключ сайта!), **Token time to live = 1 день** → **Save**.
+   Блок **Fraud Defense (reCAPTCHA Enterprise)** можно оставить: сайт им больше не пользуется.
+   Делать **до** выкладки сайта: если сайт пришлёт пропуск v3, а в консоли v3 не настроен, библиотека получит 403
+   и не будет пробовать снова сутки или до перезапуска приложения (без Enforce это ничего не ломает, только откладывает статистику).
+3. Ключ сайта (`6L…`, публичный) → `APP_CHECK_SITE_KEY` в `src/core/config.js` (уже стоит) → PR → merge.
+4. 1–2 дня смотреть App Check → **APIs** → Cloud Firestore / Authentication: почти все запросы должны быть **Verified**.
    Только потом там же нажать **Enforce** (сначала Firestore, потом Authentication). Раньше нельзя: телефоны
-   со старой версией сайта (без App Check) перестанут работать, пока не обновятся.
+   со старой версией сайта перестанут работать, пока не обновятся.
+- 1 день: пропуск обновляется примерно раз в полсуток на каждом телефоне. Проверки бесплатны до 10 тыс. в месяц;
+  если их больше, siteverify не отказывает, а пропускает («fail open»), сайт не ломается.
+- Перейти на Enterprise потом: новый ключ в Fraud Defense **в проекте snack-stock-th**, его ключ сайта — в
+  `APP_CHECK_SITE_KEY`, `APP_CHECK_PROVIDER = 'enterprise'`. Меняется только `config.js`.
 - На эмуляторе (`?emu`) App Check выключен. Пока ключа нет (`''`) — тоже выключен, ничего не меняется.
 - Уведомления о расходах: на бесплатном тарифе (Spark) денег не списывают — при лимите база просто перестаёт
   отвечать до завтра. Бюджет и оповещения настраиваются только на тарифе Blaze (Google Cloud → Billing → Budgets).

@@ -351,3 +351,12 @@ class DeviceDb implements LocalStore { ... }        // device.js: IndexedDB, о�
 LocalStore store = idbAvailable ? new DeviceDb(kv, legacy) : new BrowserBox();
 ```
 `do { again = false; write(latest); } while (again);` — в Java пишется точно так же.
+
+## Итерация 42 — класс как значение
+В Java «положить класс в словарь и создать по имени» — это словарь фабрик (ссылки на конструкторы):
+```java
+Map<String, Function<String, AppCheckProvider>> PROVIDERS = Map.of(
+    "v3", ReCaptchaV3Provider::new,  "enterprise", ReCaptchaEnterpriseProvider::new);
+AppCheckProvider p = PROVIDERS.get(config.appCheckProvider()).apply(config.siteKey());
+```
+Оба класса реализуют один интерфейс, поэтому остальной код не знает, какой выбран.
